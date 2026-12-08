@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E40038">
+<title>Dragon Tiger Live Card Counter · $10</title>
+<meta name="description" content="Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe and computes the exact probability and expected value of every bet, live. Tuned with online virtual casinos. $10.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&text=%E9%BE%8D%E8%99%8E&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E40038; --red2:#b8002d; --cream:#FAF3E9; --ink:#201408; --green:#0f8a5f; --yellow:#FFC21A; --yellow2:#E5A400;
+  --u:calc(min(100vw, 1800px) / 1507); --side:calc(121 * var(--u));
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Archivo",Arial,sans-serif; --anton:"Anton",Impact,sans-serif; --kanji:"Mochiy Pop One",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:clip;scroll-behavior:smooth;background:var(--red)}
+body{font-family:var(--font);color:var(--ink);background:var(--red);line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,.08);padding:1px 6px;border-radius:4px}
+::selection{background:var(--ink);color:var(--cream)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* paper grain */
+.grain{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.16;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .07 0 0 0 0 .03 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* labels + frame */
+.lbl{font-size:max(10px,calc(11 * var(--u)));font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-stretch:100%}
+.framed{position:relative}
+.framed::before,.framed::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:currentColor;opacity:.5;pointer-events:none}
+.framed::before{left:var(--side)}.framed::after{right:var(--side)}
+.side{position:absolute;top:0;bottom:0;width:var(--side);pointer-events:none}
+.side.l{left:0}.side.r{right:0}
+.side span{position:absolute;left:50%;white-space:nowrap}
+.side.l span{transform:translate(-50%,-50%) rotate(-90deg)}
+.side.r span{transform:translate(-50%,-50%) rotate(90deg)}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;height:max(56px,calc(84 * var(--u)));display:flex;align-items:center;justify-content:center;color:var(--cream);border-bottom:1px solid rgba(250,243,233,.5);transition:background .35s,color .35s,border-color .35s;box-sizing:content-box;padding-top:env(safe-area-inset-top,0px)}
+.nav.solid{background:rgba(228,0,56,.92);backdrop-filter:blur(8px)}
+.nav.on-cream{background:rgba(250,243,233,.92);color:var(--ink);border-color:rgba(32,20,8,.25)}
+.nav .links{display:flex;gap:clamp(22px,calc(56 * var(--u)),64px)}
+.nav .links a{font-size:clamp(15px,calc(30 * var(--u)),30px);font-weight:900;font-stretch:84%;text-transform:uppercase;letter-spacing:-.01em;position:relative}
+.nav .links a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
+.nav .links a:hover::after{transform:scaleX(1)}
+.brand{position:absolute;left:clamp(14px,calc(30 * var(--u)),40px);display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:84%;text-transform:uppercase;font-size:13px;letter-spacing:.02em}
+.brand i{font-style:normal;font-family:var(--kanji);font-size:18px;line-height:1}
+.right{position:absolute;right:clamp(14px,calc(30 * var(--u)),40px);display:flex;align-items:center;gap:10px}
+.lang{display:flex;border:1.5px solid currentColor;border-radius:999px;padding:2px}
+.lang button{font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 9px;border-radius:999px}
+.lang button.on{background:currentColor}
+.lang button.on span{color:var(--red)}
+.nav.on-cream .lang button.on span{color:var(--cream)}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;background:var(--yellow);color:var(--ink);font-weight:900;font-stretch:84%;text-transform:uppercase;font-size:14px;letter-spacing:.02em;white-space:nowrap;transition:transform .35s var(--ease)}
+.nav.on-cream .pill{background:var(--red);color:var(--cream)}
+.pill:hover{transform:translateY(-2px)}
+
+/* ---------- hero ---------- */
+.hero{--top0:max(56px,calc(84 * var(--u)));--h:clamp(.4px,calc((100svh - var(--top0) - 300px) / 800),var(--u));position:relative;height:100svh;min-height:600px;overflow:hidden;color:var(--cream);background:var(--red)}
+.hero-pin{position:relative}
+.cue{position:absolute;z-index:6;right:calc(var(--side) + 28px);top:calc(var(--top0) + 24px);display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:110%;font-size:12px;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+.cue::before{content:"";width:2px;height:34px;background:linear-gradient(var(--cream),transparent);transform-origin:top;animation:cue 1.6s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.hero .side span:nth-child(1){top:calc(225 * var(--u))}.hero .side span:nth-child(2){top:calc(560 * var(--u))}.hero .side span:nth-child(3){top:calc(1010 * var(--u))}.hero .side span:nth-child(4){top:calc(1330 * var(--u))}
+.hero.framed::before,.hero.framed::after{top:var(--top0)}
+.kanji{position:absolute;left:0;right:0;top:calc(var(--top0) + 40 * var(--h));text-align:center;font-family:var(--kanji);font-size:calc(64 * var(--h));line-height:1;letter-spacing:.1em}
+.ttl{position:absolute;left:50%;transform:translateX(-50%);width:calc(1120 * var(--h));overflow:hidden}
+.ttl svg{display:block;width:100%;height:100%;overflow:visible}
+.ttl text{fill:var(--cream);font-family:var(--anton)}
+.ttl.t1{top:calc(var(--top0) + 140 * var(--h));height:calc(258 * var(--h))}
+.ttl.t2{top:calc(var(--top0) + 420 * var(--h));height:calc(258 * var(--h))}
+.ttl.t2 text{fill:var(--yellow)}
+.ttl .in{height:100%;transform:translateY(102%);animation:rise 1.1s var(--ease) forwards}
+.ttl.t2 .in{animation-delay:.14s}
+@keyframes rise{to{transform:none}}
+@keyframes fade{to{opacity:1}}
+
+/* stage with the two cards */
+.stage{position:absolute;left:50%;top:calc(var(--top0) + 30 * var(--h));width:calc(1100 * var(--h));height:calc(760 * var(--h));transform:translateX(-50%);perspective:calc(2400 * var(--h));pointer-events:none}
+.cam{position:absolute;inset:0;transform-origin:50% 55%}
+.pcard{position:absolute;top:calc(250 * var(--h));width:calc(300 * var(--h));height:calc(430 * var(--h));transform-style:preserve-3d;will-change:transform}
+.pcard.dragon{left:calc(230 * var(--h))}.pcard.tiger{right:calc(230 * var(--h))}
+.pcard .face,.pcard .back{position:absolute;inset:0;border-radius:calc(22 * var(--h));backface-visibility:hidden;-webkit-backface-visibility:hidden;border:calc(5 * var(--h)) solid var(--ink);box-shadow:calc(14 * var(--h)) calc(16 * var(--h)) 0 rgba(32,20,8,.35)}
+.pcard .face{background:var(--cream);color:var(--ink)}
+.pcard .back{transform:rotateY(180deg);background:var(--ink);overflow:hidden}
+.pcard .back::before{content:"";position:absolute;inset:calc(16 * var(--h));border-radius:calc(12 * var(--h));border:calc(3 * var(--h)) solid var(--cream);background:repeating-linear-gradient(45deg,var(--red) 0 calc(14 * var(--h)),var(--red2) calc(14 * var(--h)) calc(28 * var(--h)))}
+.pcard .back::after{content:"";position:absolute;left:50%;top:50%;width:calc(110 * var(--h));aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--cream);box-shadow:0 0 0 calc(6 * var(--h)) var(--ink)}
+.pcard .back b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;font-family:var(--kanji);font-size:calc(64 * var(--h));color:var(--red)}
+.face .rk{position:absolute;left:calc(26 * var(--h));top:calc(18 * var(--h));font-family:var(--anton);font-size:calc(96 * var(--h));line-height:1}
+.face .rk small{display:block;font-size:.55em;margin-top:calc(-6 * var(--h))}
+.face .big{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:calc(200 * var(--h));line-height:1}
+.face .tag{position:absolute;left:0;right:0;bottom:calc(20 * var(--h));text-align:center;font-weight:900;font-stretch:125%;font-size:calc(20 * var(--h));letter-spacing:.2em}
+.face.redsuit{color:var(--red)}
+.vs{position:absolute;left:50%;top:calc(420 * var(--h));width:calc(150 * var(--h));aspect-ratio:1;margin-left:calc(-75 * var(--h));border-radius:50%;background:var(--yellow);color:var(--ink);display:grid;place-items:center;font-family:var(--anton);font-size:calc(64 * var(--h));box-shadow:0 0 0 calc(8 * var(--h)) var(--cream);transform:scale(0)}
+.verdict{position:absolute;left:50%;top:calc(600 * var(--h));transform:translateX(-50%) rotate(-6deg) scale(0);padding:calc(14 * var(--h)) calc(30 * var(--h));border:calc(5 * var(--h)) solid var(--cream);border-radius:calc(12 * var(--h));font-family:var(--anton);font-size:calc(58 * var(--h));letter-spacing:.04em;color:var(--ink);background:var(--yellow);white-space:nowrap;box-shadow:calc(10 * var(--h)) calc(12 * var(--h)) 0 rgba(32,20,8,.35)}
+.pcard.tiger .tag{left:50%;right:auto;transform:translateX(-50%);background:var(--yellow);color:var(--ink);padding:calc(6 * var(--h)) calc(14 * var(--h));border-radius:999px}
+.petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+.hero-foot{position:absolute;left:calc(var(--side) + 28px);right:calc(var(--side) + 28px);bottom:clamp(22px,calc(44 * var(--u)),56px);display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:end;z-index:6}
+.hero-foot .lbl{opacity:.85;margin-bottom:10px}
+.hero-foot h1{font-family:var(--anton);font-weight:400;font-size:clamp(30px,calc(50 * var(--u)),64px);line-height:.98;letter-spacing:.005em;text-transform:uppercase}
+.hero-foot h1 sup{font-size:.45em;vertical-align:top;position:relative;top:.15em}
+.hero-foot p{font-size:clamp(14px,calc(17 * var(--u)),18px);font-weight:500;max-width:540px;margin-top:10px}
+.hero-foot p i{font-style:normal;font-weight:800}
+.cta-group{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.btn{position:relative;display:inline-flex;align-items:center;height:56px;padding:0 70px 0 22px;border-radius:999px;font-weight:900;font-stretch:84%;font-size:18px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;transition:transform .4s var(--ease)}
+.btn .ab{position:absolute;right:6px;top:6px;bottom:6px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;transition:transform .45s var(--ease)}
+.btn:hover .ab{transform:rotate(-45deg)}
+.btn .ab svg{width:18px;height:18px}
+.btn-cream{background:var(--yellow);color:var(--ink)}.btn-cream .ab{background:var(--ink);color:var(--yellow)}
+.btn-ink{background:var(--ink);color:var(--cream)}.btn-ink .ab{background:var(--red);color:var(--cream)}
+.btn-line{border:2px solid currentColor;padding:0 22px}
+
+/* ---------- cream sections ---------- */
+.cream{background:var(--cream);color:var(--ink)}
+.cream.framed::before,.cream.framed::after{background:var(--red);opacity:.55}
+.redsec{background:var(--red);color:var(--cream)}
+.inksec{background:var(--yellow);color:var(--ink)}
+.inksec.framed::before,.inksec.framed::after{background:var(--red);opacity:.55}
+.inner{padding:clamp(80px,calc(140 * var(--u)),170px) calc(var(--side) + clamp(20px,calc(70 * var(--u)),90px))}
+.sec-title{font-family:var(--anton);font-weight:400;text-transform:uppercase;font-size:clamp(46px,calc(120 * var(--u)),150px);line-height:.92;letter-spacing:.005em}
+.sec-lead{font-size:clamp(16px,calc(21 * var(--u)),21px);font-weight:500;max-width:620px;margin-top:20px}
+
+/* spec sheet */
+.bio{display:grid;grid-template-columns:calc(290 * var(--u)) 1fr;gap:calc(150 * var(--u));align-items:center;padding:clamp(50px,calc(70 * var(--u)),90px) calc(var(--side) + clamp(20px,calc(80 * var(--u)),100px));border-bottom:1px solid rgba(228,0,56,.55)}
+.crest .lbl{display:block;margin-bottom:16px;font-size:max(10px,calc(10.5 * var(--u)));font-weight:700}
+.crest svg{width:min(232px,calc(232 * var(--u) + 60px));height:auto;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,calc(40 * var(--u)),48px) clamp(20px,calc(40 * var(--u)),50px)}
+.stat small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;opacity:.65;margin-bottom:6px}
+.stat b{display:block;font-weight:900;font-stretch:90%;font-size:clamp(20px,calc(31 * var(--u)),34px);line-height:1;text-transform:uppercase}
+.stat b em{font-style:normal;color:var(--red)}
+.intro{position:relative;margin:clamp(50px,calc(90 * var(--u)),110px) calc(134 * var(--u)) clamp(60px,calc(110 * var(--u)),130px);border:1px solid rgba(228,0,56,.7);padding:clamp(40px,calc(70 * var(--u)),90px) clamp(20px,calc(60 * var(--u)),80px);text-align:center}
+.intro i.c{position:absolute;width:30px;height:30px;border-radius:50%;border:1px solid rgba(228,0,56,.7);background:var(--cream)}
+.intro i.c:nth-of-type(1){left:-15px;top:-15px}.intro i.c:nth-of-type(2){right:-15px;top:-15px}.intro i.c:nth-of-type(3){left:-15px;bottom:-15px}.intro i.c:nth-of-type(4){right:-15px;bottom:-15px}
+.intro .icon{width:clamp(70px,calc(118 * var(--u)),118px);margin:0 auto 26px}
+.statement{font-weight:900;font-stretch:96%;text-transform:uppercase;font-size:clamp(24px,calc(54 * var(--u)),64px);line-height:1}
+.statement span{display:block}
+.statement em{font-style:normal;color:var(--red)}
+.intro p.small{max-width:540px;margin:26px auto 0;font-size:clamp(15px,calc(19 * var(--u)),19px);font-weight:500}
+
+/* video */
+.vframe{position:relative;margin-top:clamp(36px,calc(60 * var(--u)),70px);aspect-ratio:16/9;border:calc(6 * var(--u) + 2px) solid var(--cream);border-radius:calc(18 * var(--u) + 6px);background:var(--ink);overflow:hidden;cursor:pointer;box-shadow:calc(18 * var(--u)) calc(20 * var(--u)) 0 rgba(32,20,8,.35)}
+.vframe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vframe .ph{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;color:var(--cream);background:repeating-linear-gradient(-45deg,rgba(250,243,233,.04) 0 18px,transparent 18px 36px)}
+.vframe .ph b{font-family:var(--anton);font-weight:400;font-size:clamp(40px,calc(120 * var(--u)),150px);line-height:.9;text-transform:uppercase}
+.vframe .ph span{font-weight:600;opacity:.75}
+.vplay{position:absolute;left:50%;top:50%;width:clamp(70px,calc(130 * var(--u)),140px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(250,243,233,.25);transition:transform .45s var(--ease)}
+.vframe:hover .vplay{transform:translate(-50%,-50%) scale(1.1)}
+.vplay svg{width:34%;margin-left:6%}
+.vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vframe.live .vplay{left:auto;top:auto;right:clamp(14px,calc(28 * var(--u)),30px);bottom:clamp(14px,calc(28 * var(--u)),30px);width:clamp(54px,calc(84 * var(--u)),90px);transform:none}
+.vframe.live:hover .vplay{transform:scale(1.1)}
+.pv-tag{position:absolute;left:clamp(12px,calc(24 * var(--u)),26px);top:clamp(12px,calc(24 * var(--u)),26px);z-index:2;background:var(--ink);color:var(--cream);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px;pointer-events:none}
+.vframe .ph + .vplay{top:auto;bottom:clamp(20px,calc(40 * var(--u)),50px);transform:translateX(-50%)}
+.vframe:hover .ph + .vplay{transform:translateX(-50%) scale(1.1)}
+
+/* features list */
+.flist{margin-top:clamp(40px,calc(70 * var(--u)),80px);border-top:2px solid var(--ink)}
+.frow{display:grid;grid-template-columns:calc(140 * var(--u) + 40px) 1.1fr 1fr;gap:clamp(16px,calc(40 * var(--u)),50px);padding:clamp(24px,calc(40 * var(--u)),46px) 0;border-bottom:1px solid rgba(32,20,8,.25);align-items:start;transition:background .35s,padding .35s var(--ease)}
+.frow:hover{background:rgba(228,0,56,.06);padding-left:14px}
+.frow .n{font-family:var(--anton);font-size:clamp(40px,calc(78 * var(--u)),90px);line-height:.85;color:var(--red)}
+.frow h3{font-weight:900;font-stretch:92%;text-transform:uppercase;font-size:clamp(22px,calc(40 * var(--u)),46px);line-height:1}
+.frow p{font-size:clamp(15px,calc(18 * var(--u)),18px);font-weight:500}
+.frow .q{display:block;margin-top:10px;font-weight:800;color:var(--red)}
+.frow .q::before{content:"→ "}
+
+/* math */
+.eqgrid{margin-top:clamp(40px,calc(70 * var(--u)),80px);display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--ink)}
+.eqgrid .l{display:flex;justify-content:space-between;gap:16px;padding:20px 0;border-bottom:1px solid rgba(32,20,8,.25);font-size:clamp(15px,calc(19 * var(--u)),19px)}
+.eqgrid .l:nth-child(odd){padding-right:30px;border-right:1px solid rgba(32,20,8,.25)}
+.eqgrid .l:nth-child(even){padding-left:30px}
+.eqgrid b{font-weight:800;text-align:right}
+.eqgrid .g{color:#0a7a4a}.eqgrid .r{color:var(--red)}
+
+/* rule */
+.rule .sec-title{max-width:14ch}
+.eqn{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(34px,calc(60 * var(--u)),70px);align-items:stretch}
+.term{border:2px solid var(--cream);border-radius:18px;padding:16px 20px;min-width:0}
+.term b{display:block;font-family:var(--anton);font-weight:400;font-size:clamp(40px,calc(80 * var(--u)),90px);line-height:1}
+.term span{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.term.res{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.op{display:grid;place-items:center;font-family:var(--anton);font-size:clamp(34px,calc(60 * var(--u)),64px)}
+.fine{margin-top:28px;max-width:640px;font-weight:500}
+.stamp{position:absolute;right:calc(var(--side) + 40px);top:clamp(70px,calc(120 * var(--u)),140px);width:clamp(120px,calc(190 * var(--u)),200px);aspect-ratio:1;border-radius:50%;border:2px dashed var(--cream);display:grid;place-items:center;text-align:center;font-weight:900;font-size:12px;letter-spacing:.12em;line-height:1.5;animation:spin 28s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Dragon vs Tiger dealer in the $10 rule */
+.rule .inner{display:grid;grid-template-columns:1fr auto;column-gap:clamp(30px,calc(80 * var(--u)),90px);align-items:start}
+.rule .inner > *{grid-column:1}
+.rule .hitbox{grid-column:2;grid-row:1 / span 3;align-self:center;width:clamp(290px,calc(350 * var(--u)),360px);padding:22px;border-radius:24px;background:var(--cream);color:var(--ink);display:grid;gap:14px;justify-items:center;text-align:center;box-shadow:calc(14 * var(--u)) calc(16 * var(--u)) 0 var(--yellow)}
+.hb-names{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.hb-names span{justify-self:center;font-weight:900;font-stretch:110%;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:4px 12px;border-radius:999px}
+.hb-names .d{background:var(--red);color:var(--cream)}
+.hb-names .t{background:var(--yellow);color:var(--ink)}
+.hb-hand{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;justify-items:center;min-height:138px}
+.hb-slot,.hb-card{width:94px;height:134px;border-radius:12px}
+.hb-slot{border:2px dashed rgba(32,20,8,.3)}
+.hb-card{position:relative;background:#fff;color:var(--ink);border:3px solid var(--ink);animation:hbdeal .45s var(--ease) both}
+.hb-card.red{color:var(--red)}
+.hb-card.win{box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--wc,var(--red))}
+.hb-card b{position:absolute;left:9px;top:5px;font:400 30px/1 var(--anton)}
+.hb-card i{position:absolute;left:11px;top:38px;font-style:normal;font-size:16px}
+.hb-card em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:54px;padding-top:14px}
+@keyframes hbdeal{from{opacity:0;transform:translateY(-26px) rotate(-8deg) scale(.92)}to{opacity:1;transform:none}}
+.hb-total{font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:18px;letter-spacing:.02em;min-height:24px}
+.hb-total.d{color:var(--red)}.hb-total.t{color:var(--yellow2)}.hb-total.e{color:var(--green)}
+.hb-btn{height:48px;padding:0 24px;border-radius:999px;background:var(--red);color:var(--cream);font-weight:900;font-stretch:84%;text-transform:uppercase;font-size:16px;letter-spacing:.02em;transition:transform .3s var(--ease)}
+.hb-btn:hover{transform:translateY(-2px)}
+.hb-btn:active{transform:scale(.98)}
+.hb-road{display:grid;grid-template-rows:repeat(6,22px);grid-auto-flow:column;grid-auto-columns:22px;width:calc(12 * 22px + 2px);overflow:hidden;border:1px solid rgba(32,20,8,.25);border-radius:6px;background:#fff;margin-top:4px}
+.hb-road i{border-right:1px solid rgba(32,20,8,.12);border-bottom:1px solid rgba(32,20,8,.12);display:grid;place-items:center}
+.hb-road i::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--bc,transparent);transform:scale(var(--bs,0));transition:transform .3s var(--ease)}
+.hb-road i.d{--bc:var(--red);--bs:1}.hb-road i.t{--bc:var(--yellow);--bs:1}.hb-road i.e{--bc:var(--green);--bs:1}
+.hb-legend{display:flex;gap:14px;font-size:12px;font-weight:700}
+.hb-legend span{display:flex;align-items:center;gap:6px}
+.hb-legend span::before{content:"";width:11px;height:11px;border-radius:50%}
+.hb-legend .d::before{background:var(--red)}.hb-legend .t::before{background:var(--yellow)}.hb-legend .e::before{background:var(--green)}
+@media (max-width:1000px){
+  .rule .inner{display:block}
+  .rule .hitbox{width:100%;max-width:380px;margin-top:34px}
+}
+
+/* pricing */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,calc(80 * var(--u)),90px);align-items:center}
+.ticket{position:relative;background:var(--red);color:var(--cream);border-radius:26px;padding:clamp(28px,calc(46 * var(--u)),50px);box-shadow:calc(18 * var(--u)) calc(20 * var(--u)) 0 var(--yellow)}
+.ticket::before,.ticket::after{content:"";position:absolute;top:58%;width:30px;height:30px;border-radius:50%;background:var(--cream)}
+.ticket::before{left:-15px}.ticket::after{right:-15px}
+.ticket .top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.ticket .top span{background:var(--yellow);color:var(--ink);padding:4px 10px;border-radius:999px}
+.amount{display:flex;align-items:flex-start;gap:4px;margin:12px 0 4px;font-family:var(--anton)}
+.amount sup{font-size:clamp(34px,calc(56 * var(--u)),60px);margin-top:.3em;color:var(--yellow)}
+.amount b{font-weight:400;font-size:clamp(130px,calc(230 * var(--u)),250px);line-height:.9}
+.amount small{align-self:flex-end;font-family:var(--font);font-size:15px;font-weight:600;opacity:.7;margin:0 0 22px 10px}
+.plist{list-style:none;display:grid;gap:10px;margin:22px 0 28px;padding-top:22px;border-top:2px dashed rgba(250,243,233,.3)}
+.plist li{display:flex;gap:12px;font-weight:500}
+.plist li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;background:var(--yellow);color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:900}
+.ticket .btn{width:100%}
+.pnote{font-size:12.5px;opacity:.6;margin-top:14px}
+
+/* faq */
+.faq{max-width:1000px;margin-top:clamp(40px,calc(60 * var(--u)),70px)}
+details{border-top:2px solid var(--ink)}
+details:last-child{border-bottom:2px solid var(--ink)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:clamp(19px,calc(30 * var(--u)),32px);line-height:1.05}
+summary::-webkit-details-marker{display:none}
+summary .pl{flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:var(--cream);display:grid;place-items:center;font-size:22px;transition:transform .4s var(--ease)}
+details[open] summary .pl{transform:rotate(45deg);background:var(--yellow);color:var(--ink)}
+.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+details[open] .ans{grid-template-rows:1fr}
+.ans > div{overflow:hidden}
+.ans p{padding:0 0 26px;max-width:760px;font-size:17px;font-weight:500}
+
+/* final */
+.final{text-align:center}
+.final .sec-title{font-size:clamp(60px,calc(190 * var(--u)),230px);line-height:.86}
+.final .sec-title span{display:block}
+.final .sec-lead{margin:26px auto 0}
+.final .cta-group{justify-content:center;margin-top:36px}
+.xsell{display:flex;align-items:center;gap:18px;max-width:780px;margin:80px auto 0;padding:18px 22px;border-radius:18px;background:var(--yellow);color:var(--ink);text-align:left;transition:transform .45s var(--ease)}
+.xsell:hover{transform:translateY(-4px) rotate(-.5deg)}
+.xsell .sp{flex:none;width:56px;height:56px;border-radius:12px;background:#0b3a27;display:grid;place-items:center;font-size:28px;color:#f3c96d}
+.xsell b{display:block;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:18px}
+.xsell span{opacity:.75;font-size:14.5px}
+.xsell .go{margin-left:auto;white-space:nowrap;font-weight:800;opacity:1}
+
+footer{background:var(--ink);color:rgba(250,243,233,.62);font-size:13px;padding:50px calc(var(--side) + 20px) 60px}
+footer .row{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px;color:var(--cream)}
+footer .legal{display:grid;gap:10px;max-width:940px}
+footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
+.age{width:40px;height:40px;border-radius:50%;border:2px solid var(--red);color:var(--red);display:grid;place-items:center;font-weight:900}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;background:rgba(32,20,8,.86);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.modal.on{opacity:1;visibility:visible}
+.mbox{position:relative;width:min(1200px,100%);transform:scale(.96);transition:transform .5s var(--ease)}
+.modal.on .mbox{transform:none}
+.player{position:relative;aspect-ratio:16/9;background:#000;border:6px solid var(--cream);border-radius:18px;overflow:hidden}
+.player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player .soon{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;color:var(--cream);background:var(--red)}
+.player .soon b{font-family:var(--anton);font-weight:400;font-size:clamp(40px,7vw,110px);line-height:.9;text-transform:uppercase}
+.player .soon span{font-weight:600}
+.mclose{position:absolute;right:0;top:-50px;height:38px;padding:0 16px;border-radius:999px;background:var(--cream);color:var(--ink);font-weight:900;text-transform:uppercase;font-size:13px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,24px);z-index:96;padding:13px 18px;border-radius:14px;background:var(--ink);color:var(--cream);font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .4s var(--ease);max-width:calc(100% - 40px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast code{background:rgba(250,243,233,.12)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(40px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}
+
+@media (max-width:1560px){
+  .brand span{display:none}
+}
+@media (max-width:1000px){
+  .nav .links{display:none}
+  .hero-foot{grid-template-columns:1fr}
+  .cta-group{justify-content:flex-start}
+  .bio{grid-template-columns:1fr;gap:34px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .frow{grid-template-columns:60px 1fr}
+  .frow p{grid-column:2}
+  .pgrid{grid-template-columns:1fr}
+  .eqgrid{grid-template-columns:1fr}
+  .eqgrid .l:nth-child(odd){padding-right:0;border-right:0}
+  .eqgrid .l:nth-child(even){padding-left:0}
+}
+@media (max-width:767px){
+  :root{--u:calc(100vw / 1300);--side:22px}
+  .side{display:none}
+  .hero-pin{height:auto}
+  .cue{display:none}
+  .hero{--h:var(--u);position:relative;height:auto;min-height:100svh;padding-bottom:30px;display:flex;flex-direction:column}
+  .kanji{top:76px;font-size:34px}
+  .ttl{width:calc(100vw - 2 * var(--side) - 24px)}
+  .ttl.t1{top:122px;height:calc((100vw - 68px) * .23)}
+  .ttl.t2{top:calc(122px + (100vw - 68px) * .25);height:calc((100vw - 68px) * .23)}
+  .stage{position:relative;top:auto;margin-top:calc(138px + (100vw - 68px) * .48);left:50%;width:120vw;height:78vw}
+  .hero-foot{position:relative;left:auto;right:auto;bottom:auto;padding:0 calc(var(--side) + 12px);margin-top:10px}
+  .pill .full{display:none}
+  .intro{margin-left:var(--side);margin-right:var(--side)}
+  .inner{padding-left:calc(var(--side) + 16px);padding-right:calc(var(--side) + 16px)}
+  .bio{padding-left:calc(var(--side) + 16px);padding-right:calc(var(--side) + 16px)}
+  .term{min-width:0;flex:1 1 40%}
+  .xsell{flex-wrap:wrap}.xsell .go{margin-left:0}
+  .btn{height:52px;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .ttl .in{transform:none}
+  .hero-pin{height:auto}.hero{position:relative}.cue{display:none}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a href="#" class="brand" aria-label="Dragon Tiger Live Card Counter home"><i>龍虎</i><span>Dragon Tiger Live Card Counter</span></a>
+  <nav class="links" aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#math">The math</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="right">
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en"><span>EN</span></button><button type="button" data-l="es"><span>ES</span></button></div>
+    <a href="#pricing" class="pill"><span class="full">Get it ·</span>&nbsp;$10</a>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<div class="hero-pin" id="heroPin">
+<section class="hero framed" id="hero">
+  <div class="cue" id="cue" aria-hidden="true" data-dyn>Scroll to deal</div>
+  <div class="kanji" aria-hidden="true">龍虎</div>
+  <div class="ttl t1" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">DRAGON</text></svg></div></div>
+  <div class="ttl t2" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">TIGER</text></svg></div></div>
+
+  <div class="stage" aria-hidden="true">
+    <div class="cam" id="cam">
+      <div class="pcard dragon" id="cardD"><div class="face redsuit"><div class="rk">K<small>♥</small></div><div class="big">♥</div><div class="tag">DRAGON</div></div><div class="back"><b>龍</b></div></div>
+      <div class="pcard tiger" id="cardT"><div class="face"><div class="rk">9<small>♣</small></div><div class="big">♣</div><div class="tag">TIGER</div></div><div class="back"><b>虎</b></div></div>
+      <div class="vs" id="vs">VS</div>
+      <div class="verdict" id="verdict" data-dyn>VERDICT: DON'T BET</div>
+    </div>
+  </div>
+  <canvas class="petals" id="petals"></canvas>
+
+  <div class="hero-foot">
+    <div>
+      <div class="lbl">Live card counter · tuned with online virtual casinos · works on any table you can see</div>
+      <h1>Ten bucks in. Unvaluable returns out.<sup>*</sup></h1>
+      <p><i>*“Unvaluable” isn't a word. Neither is “guaranteed”.</i> It tracks every card dealt from the 8-deck shoe and prices every bet for the next round. Live.</p>
+    </div>
+    <div class="cta-group">
+      <a href="#video" class="btn btn-line">Watch it work</a>
+      <a href="#pricing" class="btn btn-cream">Get it for $10<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- SPEC SHEET -->
+<section class="cream framed" id="spec">
+  <div class="bio">
+    <div class="crest rv">
+      <span class="lbl">[ House crest ]</span>
+      <svg viewBox="0 0 232 232" role="img" aria-label="Dragon and tiger crest">
+        <circle cx="116" cy="116" r="112" fill="none" stroke="#E40038" stroke-width="4"/>
+        <circle cx="116" cy="116" r="96" fill="#E40038"/>
+        <path d="M116 20a48 48 0 0 1 0 96 48 48 0 0 0 0 96 96 96 0 0 1 0-192z" fill="#FAF3E9"/>
+        <circle cx="116" cy="68" r="14" fill="#E40038"/><circle cx="116" cy="164" r="14" fill="#FAF3E9"/>
+        <text x="116" y="74" text-anchor="middle" font-size="16" font-family="Mochiy Pop One" fill="#FAF3E9">龍</text>
+        <text x="116" y="170" text-anchor="middle" font-size="16" font-family="Mochiy Pop One" fill="#E40038">虎</text>
+      </svg>
+    </div>
+    <div class="stats">
+      <div class="stat rv"><small>Shoe tracked</small><b>8 decks · 416 cards</b></div>
+      <div class="stat rv d1"><small>Bets priced</small><b>7, every round</b></div>
+      <div class="stat rv d2"><small>Predictions</small><b><em>0</em> (on purpose)</b></div>
+      <div class="stat rv"><small>Edge alerts</small><b>Tie &amp; suited tie</b></div>
+      <div class="stat rv d1"><small>Setup</small><b>One double-click</b></div>
+      <div class="stat rv d2"><small>Price</small><b><em>$10</em>, once</b></div>
+    </div>
+  </div>
+  <div class="intro rv">
+    <i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i>
+    <svg class="icon" viewBox="0 0 118 90" aria-hidden="true"><rect x="14" y="6" width="50" height="72" rx="7" transform="rotate(-12 39 42)" fill="#FAF3E9" stroke="#E40038" stroke-width="4"/><rect x="54" y="6" width="50" height="72" rx="7" transform="rotate(12 79 42)" fill="#E40038" stroke="#E40038" stroke-width="4"/><text x="36" y="52" font-size="26" fill="#E40038" text-anchor="middle" transform="rotate(-12 39 42)">♥</text><text x="80" y="52" font-size="26" fill="#FAF3E9" text-anchor="middle" transform="rotate(12 79 42)">♣</text></svg>
+    <p class="statement"><span>The only Dragon Tiger bot </span><span>honest enough to tell you </span><span><em>not to bet.</em> And sharp enough </span><span>to tell you when you should.</span></p>
+    <p class="small">Dragon and Tiger always have exactly the same chance. What changes with the cards left is the Tie and the Suited Tie. That's what it watches, every round, and it stays quiet the rest of the time.</p>
+  </div>
+</section>
+
+<!-- VIDEO -->
+<section class="redsec framed" id="video">
+  <div class="inner">
+    <h2 class="sec-title rv d1">See it work</h2>
+    <p class="sec-lead rv d2">A real session, recorded at a live table. Cards read off the screen, every bet priced before the next deal.</p>
+    <div class="vframe rv" data-video role="button" tabindex="0" aria-label="Play the video">
+      <div class="ph" id="vph"><b>Video coming soon</b><span>Recorded at a real live table. Dropping very soon.</span></div>
+      <span class="vplay" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FAF3E9"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+      <span class="sr">(video)</span>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="cream framed" id="features">
+  <div class="inner">
+    <h2 class="sec-title rv d1">What $10 buys</h2>
+    <div class="flist">
+      <div class="frow rv"><span class="n">01</span><h3>Tracks the whole shoe</h3><p>All 416 cards of the 8-deck shoe, burn cards included, so you always know exactly what's left.</p></div>
+      <div class="frow rv"><span class="n">02</span><h3>Exact odds, every round</h3><p>The exact probability of Dragon, Tiger, Tie and Suited Tie for the next round, from the cards that remain.</p></div>
+      <div class="frow rv"><span class="n">03</span><h3>Prices every bet</h3><p>Expected value for Dragon/Tiger, Tie, Suited Tie, Big/Small and Odd/Even, with payouts you set to match your table.</p></div>
+      <div class="frow rv"><span class="n">04</span><h3>Edge alerts</h3><p>Lights up when a bet actually turns positive, usually the Tie late in a shoe. The rest of the time it says: don't bet.</p></div>
+      <div class="frow rv"><span class="n">05</span><h3>Reads the screen</h3><p>Draw a box over the two cards and it reads them on its own, with the same self-learning recognition as the blackjack counter. Joining mid-shoe? It reads the roadmap too.</p></div>
+      <div class="frow rv"><span class="n">06</span><h3>Keeps the score</h3><p>Running and true count, your bets, your balance round by round, and separate profiles.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- MATH -->
+<section class="inksec framed" id="math">
+  <div class="inner">
+    <h2 class="sec-title rv d1">The math</h2>
+    <p class="sec-lead rv d2">Dragon and Tiger each get one card from the same shoe, so they always have exactly the same chance. Anyone selling you a Dragon-vs-Tiger “predictor” is selling you a coin flip with a tie-shaped tax.</p>
+    <div class="eqgrid rv">
+      <div class="l"><span>P(Dragon) = P(Tiger)</span><b>always equal</b></div>
+      <div class="l"><span>EV(Dragon or Tiger)</span><b class="r">−P(tie) ÷ 2 · never positive</b></div>
+      <div class="l"><span>Tie, fresh shoe (11:1)</span><b class="r">7.47% · EV −10.4%</b></div>
+      <div class="l"><span>Tie turns positive when</span><b class="g">P(tie) &gt; 8.33%</b></div>
+      <div class="l"><span>Suited tie, fresh shoe (50:1)</span><b class="r">1.69% · EV −14.0%</b></div>
+      <div class="l"><span>What this software does</span><b class="g">tells you which one you're in</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- $10 RULE -->
+<section class="redsec framed rule" id="rule">
+  <div class="inner">
+    <h2 class="sec-title rv d1">Bet $10. Win. The software was free.</h2>
+    <div class="eqn rv d2">
+      <div class="term"><b>−$10</b><span>the software</span></div>
+      <div class="op">+</div>
+      <div class="term"><b>+$10</b><span>one winning $10 bet</span></div>
+      <div class="op">=</div>
+      <div class="term res"><b>$0</b><span>free</span></div>
+    </div>
+    <div class="hitbox rv d2" id="hitbox">
+      <div class="hb-names"><span class="d">Dragon</span><span class="t">Tiger</span></div>
+      <div class="hb-hand" id="hbHand" aria-live="polite"><span class="hb-slot"></span><span class="hb-slot"></span></div>
+      <div class="hb-total" id="hbTotal" data-dyn>Try your luck</div>
+      <button class="hb-btn" id="hbBtn" type="button" data-dyn>Deal Dragon</button>
+      <div class="hb-road" id="hbRoad" role="img" aria-label="Results chart" data-dyn></div>
+      <div class="hb-legend"><span class="d">Dragon</span><span class="t">Tiger</span><span class="e">Tie</span></div>
+    </div>
+    <p class="fine rv d3">Lose, and that's the $10 you were going to give the casino anyway. At least this time you got software. This is arithmetic, not a refund policy.</p>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="cream framed" id="pricing">
+  <div class="inner pgrid">
+    <div>
+      <h2 class="sec-title rv d1">Cheaper than one bad Tie bet.</h2>
+      <p class="sec-lead rv d2">No subscription, no “pro plan”, no upsell. Ten dollars, once, and it's yours.</p>
+    </div>
+    <div class="ticket rv d2">
+      <div class="top"><span>Lifetime</span>Dragon Tiger Live Card Counter</div>
+      <div class="amount"><sup>$</sup><b>10</b><small>one-time</small></div>
+      <p style="opacity:.75;font-weight:600">Returns: unvaluable.*</p>
+      <ul class="plist">
+        <li>Full 8-deck shoe tracking, burn cards included</li>
+        <li>Exact probability &amp; EV for every bet</li>
+        <li>Edge alerts for Tie &amp; Suited Tie</li>
+        <li>Screen card reading + roadmap reader</li>
+        <li>Session tracker &amp; profiles</li>
+      </ul>
+      <a href="#" class="btn btn-cream buy">Buy now · $10<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      <p class="pnote">Windows 10/11 · instant download after payment · app in English, Spanish &amp; Chinese · *Still not a word.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="cream framed" id="faq" style="padding-top:0">
+  <div class="inner" style="padding-top:0">
+    <h2 class="sec-title rv d1">No fluff.</h2>
+    <div class="faq rv">
+      <details><summary>Can it predict whether Dragon or Tiger wins?<span class="pl">+</span></summary><div class="ans"><div><p>No, and nothing can. Dragon and Tiger always have exactly the same chance. What it does is calculate, from the cards left in the shoe, when a side bet like the Tie is mathematically favorable, and when it isn't (which is most of the time).</p></div></div></details>
+      <details><summary>Why buy a bot that tells me not to bet?<span class="pl">+</span></summary><div class="ans"><div><p>Because it costs less than all the bets you were about to lose. And when a real edge does show up, you'll be the one at the table who knows.</p></div></div></details>
+      <details><summary>Will I make money?<span class="pl">+</span></summary><div class="ans"><div><p>Maybe, maybe not. Positive spots are rare, usually small, and mostly late in the shoe; the Tie still only hits about 1 in 12. Short-term results swing a lot. “Unvaluable returns” is a joke, not a forecast.</p></div></div></details>
+      <details><summary>Which tables does it work with?<span class="pl">+</span></summary><div class="ans"><div><p>It was tuned with online virtual casinos (8-deck Dragon Tiger), but it reads cards visually, so it works with any Dragon Tiger table you can see on screen. You can also enter cards with the buttons.</p></div></div></details>
+      <details><summary>How do I get it after paying?<span class="pl">+</span></summary><div class="ans"><div><p>Right after you pay you get the download, and it's in your purchase email too. Unzip it, double-click <code>Launch Dragon Tiger Card Counter.bat</code> and the first run installs what it needs: a couple of minutes, with internet. After that it opens right away. You need a Windows 10 or 11 PC.</p></div></div></details>
+      <details><summary>Is it allowed?<span class="pl">+</span></summary><div class="ans"><div><p>Tracking cards isn't illegal, but many online casinos ban assistance software in their terms and can limit or close accounts. Check your casino's rules. Using it is your responsibility.</p></div></div></details>
+      <details><summary>Is the $10 rule a refund?<span class="pl">+</span></summary><div class="ans"><div><p>No. It's arithmetic. Win one $10 bet and you've made back what you paid. Lose and, well, it's a casino.</p></div></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="redsec framed final">
+  <div class="inner">
+    <h2 class="sec-title rv d1"><span>Ten dollars.</span><span>Returns: unvaluable.</span></h2>
+    <p class="sec-lead rv d2">Our lawyers made us say it isn't a word. Our marketing team made us say it anyway.</p>
+    <div class="cta-group rv d3"><a href="#pricing" class="btn btn-cream">Get it for $10<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div>
+    <a href="https://julianfijiblockchain-byte.github.io/blackjack-live-card-counter/" data-xlink="https://julianfijiblockchain-byte.github.io/blackjack-live-card-counter/" class="xsell rv">
+      <span class="sp">♠</span>
+      <div><b>Blackjack player too?</b><span>Blackjack Live Card Counter reads live tables and counts for you. Also $10.</span></div>
+      <span class="go">See it →</span>
+    </a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="row"><span style="font-weight:900;text-transform:uppercase;font-stretch:84%">龍虎 · Dragon Tiger Live Card Counter</span><span class="age" title="18+">18+</span></div>
+  <div class="legal">
+    <p>Dragon Tiger Live Card Counter is a probability and statistics tool. It does not predict outcomes, does not guarantee winnings, and nothing on this site is financial advice. Gambling involves risk of loss: only play with money you can afford to lose. 18+ only, where online gambling is legal.</p>
+    <p>This is an independent product, not affiliated with, endorsed by, or connected to any casino or game provider. Many casinos prohibit assistance software; check the terms of the site you play on.</p>
+    <p>If gambling stops being fun, get free, confidential help at <a href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware.org</a>.</p>
+    <p>© <span id="yr"></span> Dragon Tiger Live Card Counter</p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Video" data-dyn>
+  <div class="mbox">
+    <button class="mclose" id="mclose" type="button">Close ✕</button>
+    <div class="player" id="player"></div>
+  </div>
+</div>
+<div class="toast" id="toast" data-dyn></div>
+
+<script>
+/* ==================== SITE OWNER SETTINGS ====================
+   CHECKOUT_URL: your Whop checkout link for this product (Whop delivers the zip after payment)
+   VIDEO_URL:    your demo video. An .mp4 file (e.g. "assets/demo.mp4") or a YouTube link.
+                 Empty = the placeholder preview (assets/preview-en.mp4 / preview-es.mp4).
+   VIDEO_POSTER: optional still image shown in the video frame (e.g. "assets/poster.jpg"). */
+const CHECKOUT_URL = "https://whop.com/checkout/plan_VZBcoF5xBwh0S";
+const VIDEO_URL = "";
+const VIDEO_POSTER = "";
+
+/* ==================== Language (EN / ES) ==================== */
+const PAGE_META = {
+  en: ["Dragon Tiger Live Card Counter · $10", "Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe and computes the exact probability and expected value of every bet, live. Tuned with online virtual casinos. $10."],
+  es: ["Dragon Tiger Live Card Counter · Contador de cartas en vivo · $10", "Dragon Tiger Live Card Counter sigue cada carta del zapato de 8 mazos y calcula la probabilidad exacta y el valor esperado de cada apuesta, en vivo. Afinado con casinos virtuales online. $10."]
+};
+const I18N_ES = {
+  [`How do I get it after paying?+`]: `¿Cómo lo recibo después de pagar?<span class="pl">+</span>`,
+  [`Right after you pay you get the download, and it's in your purchase email too. Unzip it, double-click Launch Dragon Tiger Card Counter.bat and the first run installs what it needs: a couple of minutes, with internet. After that it opens right away. You need a Windows 10 or 11 PC.`]: `Apenas pagas recibes la descarga, y también llega en el correo de la compra. Descomprime el zip, haz doble clic en <code>Launch Dragon Tiger Card Counter.bat</code> y la primera vez instala lo que necesita: un par de minutos, con internet. Después abre al instante. Necesitas una PC con Windows 10 u 11.`,
+  [`Features`]: `Funciones`,
+  [`The math`]: `La matemática`,
+  [`Pricing`]: `Precio`,
+  [`FAQ`]: `Preguntas`,
+  [`Get it · $10`]: `<span class="full">Comprar ·</span>&nbsp;$10`,
+  [`Live card counter · tuned with online virtual casinos · works on any table you can see`]: `Contador de cartas en vivo · afinado con casinos virtuales online · funciona en cualquier mesa que veas`,
+  [`Ten bucks in. Unvaluable returns out.*`]: `Entran diez dólares. Salen ganancias incalculables.<sup>*</sup>`,
+  [`*“Unvaluable” isn't a word. Neither is “guaranteed”. It tracks every card dealt from the 8-deck shoe and prices every bet for the next round. Live.`]: `<i>*Incalculables porque nadie las calculó. «Garantizadas» tampoco.</i> Sigue cada carta que sale del zapato de 8 mazos y calcula cada apuesta para la próxima ronda. En vivo.`,
+  [`Watch it work`]: `Míralo funcionar`,
+  [`Get it for $10`]: `Consíguelo por $10<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`,
+  [`Spec sheet`]: `Ficha técnica`,
+  [`Introduction`]: `Introducción`,
+  [`[ House crest ]`]: `[ Escudo de la casa ]`,
+  [`Shoe tracked`]: `Zapato seguido`,
+  [`8 decks · 416 cards`]: `8 mazos · 416 cartas`,
+  [`Bets priced`]: `Apuestas calculadas`,
+  [`7, every round`]: `7, cada ronda`,
+  [`Predictions`]: `Predicciones`,
+  [`0 (on purpose)`]: `<em>0</em> (a propósito)`,
+  [`Edge alerts`]: `Alertas de ventaja`,
+  [`Tie & suited tie`]: `Empate y mismo palo`,
+  [`Setup`]: `Instalación`,
+  [`One double-click`]: `Un doble clic`,
+  [`Price`]: `Precio`,
+  [`$10, once`]: `<em>$10</em>, una vez`,
+  [`The only Dragon Tiger bot honest enough to tell you not to bet. And sharp enough to tell you when you should.`]: `<span>El único bot de Dragon Tiger </span><span>lo bastante honesto para decirte </span><span><em>que no apuestes.</em> Y lo bastante listo </span><span>para decirte cuándo sí.</span>`,
+  [`Dragon and Tiger always have exactly the same chance. What changes with the cards left is the Tie and the Suited Tie. That's what it watches, every round, and it stays quiet the rest of the time.`]: `Dragón y Tigre siempre tienen exactamente la misma probabilidad. Lo que cambia con las cartas que quedan es el Empate y el Empate del mismo palo. Eso es lo que vigila, cada ronda, y el resto del tiempo se queda callado.`,
+  [`04 / 06 — In action`]: `04 / 06 — En acción`,
+  [`See it work`]: `Míralo funcionar`,
+  [`A real session, recorded at a live table. Cards read off the screen, every bet priced before the next deal.`]: `Una sesión real, grabada en una mesa en vivo. Cartas leídas de la pantalla y cada apuesta calculada antes de la próxima mano.`,
+  [`Video coming soonRecorded at a real live table. Dropping very soon.`]: `<b>Video muy pronto</b><span>Grabado en una mesa en vivo real. Sale muy pronto.</span>`,
+  [`05 / 06 — Features`]: `05 / 06 — Funciones`,
+  [`What $10 buys`]: `Lo que compran $10`,
+  [`Tracks the whole shoe`]: `Sigue todo el zapato`,
+  [`All 416 cards of the 8-deck shoe, burn cards included, so you always know exactly what's left.`]: `Las 416 cartas del zapato de 8 mazos, incluidas las quemadas, para que siempre sepas exactamente qué queda.`,
+  [`Exact odds, every round`]: `Probabilidades exactas, cada ronda`,
+  [`The exact probability of Dragon, Tiger, Tie and Suited Tie for the next round, from the cards that remain.`]: `La probabilidad exacta de Dragón, Tigre, Empate y Empate del mismo palo para la próxima ronda, con las cartas que quedan.`,
+  [`Prices every bet`]: `Calcula cada apuesta`,
+  [`Expected value for Dragon/Tiger, Tie, Suited Tie, Big/Small and Odd/Even, with payouts you set to match your table.`]: `Valor esperado para Dragón/Tigre, Empate, Empate del mismo palo, Grande/Chica y Par/Impar, con pagos que configuras según tu mesa.`,
+  [`Lights up when a bet actually turns positive, usually the Tie late in a shoe. The rest of the time it says: don't bet.`]: `Se enciende cuando una apuesta de verdad pasa a positiva, casi siempre el Empate al final del zapato. El resto del tiempo dice: no apuestes.`,
+  [`Reads the screen`]: `Lee la pantalla`,
+  [`Draw a box over the two cards and it reads them on its own, with the same self-learning recognition as the blackjack counter. Joining mid-shoe? It reads the roadmap too.`]: `Marca un recuadro sobre las dos cartas y las lee solo, con el mismo reconocimiento que aprende del contador de blackjack. ¿Entras con el zapato empezado? También lee el roadmap.`,
+  [`Keeps the score`]: `Lleva la cuenta`,
+  [`Running and true count, your bets, your balance round by round, and separate profiles.`]: `Conteo corrido y real, tus apuestas, tu saldo ronda por ronda y perfiles separados.`,
+  [`06 / 06 — The honest part`]: `06 / 06 — La parte honesta`,
+  [`Dragon and Tiger each get one card from the same shoe, so they always have exactly the same chance. Anyone selling you a Dragon-vs-Tiger “predictor” is selling you a coin flip with a tie-shaped tax.`]: `Dragón y Tigre reciben una carta cada uno del mismo zapato, así que siempre tienen exactamente la misma probabilidad. Quien te vende un «predictor» de Dragón contra Tigre te está vendiendo una moneda al aire con un impuesto en forma de empate.`,
+  [`P(Dragon) = P(Tiger)`]: `P(Dragón) = P(Tigre)`,
+  [`always equal`]: `siempre iguales`,
+  [`EV(Dragon or Tiger)`]: `VE(Dragón o Tigre)`,
+  [`−P(tie) ÷ 2 · never positive`]: `−P(empate) ÷ 2 · nunca positivo`,
+  [`Tie, fresh shoe (11:1)`]: `Empate, zapato nuevo (11:1)`,
+  [`7.47% · EV −10.4%`]: `7,47% · VE −10,4%`,
+  [`Tie turns positive when`]: `El empate es positivo cuando`,
+  [`P(tie) > 8.33%`]: `P(empate) &gt; 8,33%`,
+  [`Suited tie, fresh shoe (50:1)`]: `Empate mismo palo, zapato nuevo (50:1)`,
+  [`1.69% · EV −14.0%`]: `1,69% · VE −14,0%`,
+  [`What this software does`]: `Qué hace este software`,
+  [`tells you which one you're in`]: `te dice en cuál estás`,
+  [`MATH ·NOT AREFUND`]: `MATEMÁTICA ·<br>NO ES<br>REEMBOLSO`,
+  [`The $10 rule`]: `La regla de los $10`,
+  [`Bet $10. Win. The software was free.`]: `Apuesta $10. Gana. El software te salió gratis.`,
+  [`the software`]: `el software`,
+  [`one winning $10 bet`]: `una apuesta ganada de $10`,
+  [`free`]: `gratis`,
+  [`Lose, and that's the $10 you were going to give the casino anyway. At least this time you got software. This is arithmetic, not a refund policy.`]: `Si pierdes, son los $10 que igual le ibas a dar al casino. Al menos esta vez te quedó un software. Esto es aritmética, no una política de reembolso.`,
+  [`Cheaper than one bad Tie bet.`]: `Más barato que una mala apuesta al Empate.`,
+  [`No subscription, no “pro plan”, no upsell. Ten dollars, once, and it's yours.`]: `Sin suscripción, sin «plan pro», sin ventas extra. Diez dólares, una vez, y es tuyo.`,
+  [`Lifetime`]: `De por vida`,
+  [`one-time`]: `pago único`,
+  [`Returns: unvaluable.*`]: `Ganancias: incalculables.*`,
+  [`Full 8-deck shoe tracking, burn cards included`]: `Seguimiento completo del zapato de 8 mazos, con cartas quemadas`,
+  [`Exact probability & EV for every bet`]: `Probabilidad exacta y valor esperado de cada apuesta`,
+  [`Edge alerts for Tie & Suited Tie`]: `Alertas de ventaja para Empate y Empate del mismo palo`,
+  [`Screen card reading + roadmap reader`]: `Lectura de cartas en pantalla + lector de roadmap`,
+  [`Session tracker & profiles`]: `Seguimiento de sesión y perfiles`,
+  [`Buy now · $10`]: `Comprar ahora · $10<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`,
+  [`Windows 10/11 · instant download after payment · app in English, Spanish & Chinese · *Still not a word.`]: `Windows 10/11 · descarga inmediata al pagar · app en inglés, español y chino · *Siguen sin calcularse.`,
+  [`No fluff.`]: `Sin vueltas.`,
+  [`Can it predict whether Dragon or Tiger wins?+`]: `¿Puede predecir si gana Dragón o Tigre?<span class="pl">+</span>`,
+  [`No, and nothing can. Dragon and Tiger always have exactly the same chance. What it does is calculate, from the cards left in the shoe, when a side bet like the Tie is mathematically favorable, and when it isn't (which is most of the time).`]: `No, y nada puede. Dragón y Tigre siempre tienen exactamente la misma probabilidad. Lo que hace es calcular, con las cartas que quedan en el zapato, cuándo una apuesta como el Empate es matemáticamente favorable y cuándo no (que es casi siempre).`,
+  [`Why buy a bot that tells me not to bet?+`]: `¿Por qué comprar un bot que me dice que no apueste?<span class="pl">+</span>`,
+  [`Because it costs less than all the bets you were about to lose. And when a real edge does show up, you'll be the one at the table who knows.`]: `Porque cuesta menos que todas las apuestas que estabas por perder. Y cuando aparece una ventaja de verdad, vas a ser el que lo sabe en la mesa.`,
+  [`Will I make money?+`]: `¿Voy a ganar plata?<span class="pl">+</span>`,
+  [`Maybe, maybe not. Positive spots are rare, usually small, and mostly late in the shoe; the Tie still only hits about 1 in 12. Short-term results swing a lot. “Unvaluable returns” is a joke, not a forecast.`]: `Quizás sí, quizás no. Los momentos positivos son raros, casi siempre chicos y suelen darse al final del zapato; el Empate igual sale más o menos 1 de cada 12 veces. A corto plazo los resultados varían mucho. Lo de «ganancias incalculables» es un chiste, no un pronóstico.`,
+  [`Which tables does it work with?+`]: `¿Con qué mesas funciona?<span class="pl">+</span>`,
+  [`It was tuned with online virtual casinos (8-deck Dragon Tiger), but it reads cards visually, so it works with any Dragon Tiger table you can see on screen. You can also enter cards with the buttons.`]: `Fue afinado con casinos virtuales online (Dragon Tiger de 8 mazos), pero lee las cartas de forma visual, así que funciona con cualquier mesa de Dragon Tiger que veas en pantalla. También puedes cargar las cartas con los botones.`,
+  [`Is it allowed?+`]: `¿Está permitido?<span class="pl">+</span>`,
+  [`Tracking cards isn't illegal, but many online casinos ban assistance software in their terms and can limit or close accounts. Check your casino's rules. Using it is your responsibility.`]: `Seguir las cartas no es ilegal, pero muchos casinos online prohíben el software de asistencia en sus términos y pueden limitar o cerrar cuentas. Revisa las reglas de tu casino. Usarlo es tu responsabilidad.`,
+  [`Is the $10 rule a refund?+`]: `¿La regla de los $10 es un reembolso?<span class="pl">+</span>`,
+  [`No. It's arithmetic. Win one $10 bet and you've made back what you paid. Lose and, well, it's a casino.`]: `No. Es aritmética. Gana una apuesta de $10 y recuperaste lo que pagaste. Si pierdes, bueno, es un casino.`,
+  [`Final offer`]: `Última oferta`,
+  [`Ten dollars.Returns: unvaluable.`]: `<span>Diez dólares.</span><span>Ganancias: incalculables.</span>`,
+  [`Our lawyers made us say it isn't a word. Our marketing team made us say it anyway.`]: `Nuestros abogados nos pidieron aclarar que nadie las calculó. Nuestro equipo de marketing nos pidió decirlo igual.`,
+  [`Blackjack player too?`]: `¿También juegas blackjack?`,
+  [`Blackjack Live Card Counter reads live tables and counts for you. Also $10.`]: `Blackjack Live Card Counter lee las mesas en vivo y cuenta por ti. También $10.`,
+  [`See it →`]: `Verlo →`,
+  [`Dragon Tiger Live Card Counter is a probability and statistics tool. It does not predict outcomes, does not guarantee winnings, and nothing on this site is financial advice. Gambling involves risk of loss: only play with money you can afford to lose. 18+ only, where online gambling is legal.`]: `Dragon Tiger Live Card Counter es una herramienta de probabilidad y estadística. No predice resultados, no garantiza ganancias y nada en este sitio es asesoramiento financiero. Apostar implica riesgo de pérdida: juega solo con dinero que puedas permitirte perder. Solo mayores de 18, donde el juego online sea legal.`,
+  [`This is an independent product, not affiliated with, endorsed by, or connected to any casino or game provider. Many casinos prohibit assistance software; check the terms of the site you play on.`]: `Este es un producto independiente, no afiliado, respaldado ni vinculado con ningún casino ni proveedor de juegos. Muchos casinos prohíben el software de asistencia; revisa los términos del sitio donde juegas.`,
+  [`If gambling stops being fun, get free, confidential help at BeGambleAware.org.`]: `Si el juego deja de ser divertido, busca ayuda gratuita y confidencial en <a href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware.org</a>.`,
+  [`Dragon`]: `Dragón`,
+  [`Tiger`]: `Tigre`,
+  [`Tie`]: `Empate`,
+  [`Close ✕`]: `Cerrar ✕`
+};
+let LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang'); if (q === 'es' || q === 'en') return q;
+  try { const s = localStorage.getItem('lang'); if (s === 'es' || s === 'en') return s; } catch (e) {}
+  return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+})();
+const tr = (en, es) => LANG === 'es' ? es : en;
+function applyLang(l){
+  LANG = l;
+  const norm = s => s.replace(/[‐-–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  if (!applyLang.map){ applyLang.map = {}; for (const k in I18N_ES) applyLang.map[norm(k)] = I18N_ES[k]; applyLang.saved = new Map(); }
+  const map = applyLang.map, saved = applyLang.saved;
+  saved.forEach((h, el) => el.innerHTML = h); saved.clear();
+  if (l === 'es'){
+    const walk = el => { for (const c of el.children){
+      const t = c.tagName.toLowerCase();
+      if (t === 'script' || t === 'style' || t === 'svg' || c.hasAttribute('data-dyn') || c.hasAttribute('aria-hidden') && c.classList.contains('stage')) continue;
+      const v = map[norm(c.textContent)];
+      if (v !== undefined){ let g = c; while (g.children.length === 1 && g.children[0].tagName.toLowerCase() !== 'svg' && norm(g.children[0].textContent) === norm(g.textContent)) g = g.children[0]; saved.set(g, g.innerHTML); const keep = [...g.children].filter(x => x.tagName.toLowerCase() === 'svg').map(x => x.outerHTML).join(''); g.innerHTML = keep + v; }
+      else walk(c);
+    } };
+    walk(document.body);
+  }
+  document.documentElement.lang = l;
+  document.title = PAGE_META[l][0];
+  const md = document.querySelector('meta[name=description]'); if (md) md.content = PAGE_META[l][1];
+  document.querySelectorAll('.lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
+  document.querySelectorAll('a[data-xlink]').forEach(a => a.href = a.dataset.xlink + '?lang=' + l);
+  try { localStorage.setItem('lang', l); } catch (e) {}
+  document.dispatchEvent(new Event('langchange'));
+}
+
+/* ==================== Page ==================== */
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('yr').textContent = new Date().getFullYear();
+
+  // stretch the title so Anton's caps fill the box exactly
+  function fitTitles(){
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '100px Anton';
+    const m = c.measureText('DRAGON TIGER');
+    const cap = m.actualBoundingBoxAscent || 73;
+    document.querySelectorAll('.ttl text').forEach(t => t.setAttribute('font-size', (258 / cap * 100).toFixed(2)));
+  }
+  document.fonts.load('100px Anton').then(fitTitles, fitTitles);
+
+  // video poster
+  if (VIDEO_POSTER){ const f = document.querySelector('.vframe'); const img = new Image(); img.src = VIDEO_POSTER; img.alt = ''; f.prepend(img); $('vph').remove(); }
+
+  // toast + checkout
+  let tt; const toast = h => { const t = $('toast'); t.innerHTML = h; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3400); };
+  document.querySelectorAll('.buy').forEach(b => {
+    if (CHECKOUT_URL){ b.href = CHECKOUT_URL; b.target = '_blank'; b.rel = 'noopener'; }
+    b.addEventListener('click', e => { if (!CHECKOUT_URL){ e.preventDefault(); toast(tr('Checkout coming soon. (Site owner: set <code>CHECKOUT_URL</code> in the script.)', 'El pago estará disponible pronto. (Dueño del sitio: completa <code>CHECKOUT_URL</code> en el script.)')); } });
+  });
+
+  // nav colour follows the section under it
+  const nav = $('nav'), creams = [...document.querySelectorAll('.cream')];
+  function navState(){
+    const y = nav.offsetHeight / 2;
+    const overCream = creams.some(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; });
+    nav.classList.toggle('on-cream', overCream);
+    nav.classList.toggle('solid', !overCream && scrollY > 40);
+  }
+
+  // reveal
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+  // scroll beat: cards fly in and flip, VS lands, verdict stamps
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const eIO = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  const eOut = t => 1 - Math.pow(1 - t, 3);
+  const back = (t, s = 1.4) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
+  const win = (p, a, b) => clamp((p - a) / (b - a));
+  const cam = $('cam'), cD = $('cardD'), cT = $('cardT'), vs = $('vs'), ver = $('verdict');
+  let p = reduce ? 1 : 0, mx = 0, my = 0, tmx = 0, tmy = 0;
+  const stage = document.querySelector('.stage'), foot = document.querySelector('.hero-foot');
+  const cue = $('cue'), ttls = [...document.querySelectorAll('.ttl')];
+  const small = matchMedia('(max-width:767px)');
+  const autoStart = performance.now() + 650;
+  function paint(now){
+    const e = eIO(p), idle = 1 - eOut(p);
+    cam.style.transform = `scale(${1 + .04 * e}) rotateY(${mx * 7}deg) rotateX(${-my * 5}deg)`;
+    const a = eOut(win(p, .05, .5)), b = eOut(win(p, .18, .62));
+    const bob = Math.sin(now / 650) * 10 * idle, bob2 = Math.sin(now / 650 + 1.7) * 10 * idle;
+    cD.style.transform = `translate(${mx * 18}px, ${my * 12 + bob}px) translateX(${(-70 + 70 * a)}%) translateY(${(18 - 18 * a)}%) rotate(${-24 + 14 * a + mx * 3}deg) rotateY(${180 - 180 * a + mx * 10}deg)`;
+    cT.style.transform = `translate(${mx * 26}px, ${my * 16 + bob2}px) translateX(${(70 - 70 * b)}%) translateY(${(18 - 18 * b)}%) rotate(${24 - 14 * b + mx * 3}deg) rotateY(${-180 + 180 * b + mx * 10}deg)`;
+    const v = win(p, .5, .72); vs.style.transform = `translate(${mx * 22}px, ${my * 14}px) scale(${v ? back(v) : 0})`;
+    const s = win(p, .72, .92); ver.style.transform = `translate(calc(-50% + ${mx * 30}px), ${my * 18}px) rotate(${-6 + mx * 2}deg) scale(${s ? back(s, 1.8) : 0})`;
+    ttls.forEach((t, i) => t.style.translate = `${-mx * (10 + i * 6)}px ${-my * 6}px`);
+    cue.style.opacity = Math.max(0, 1 - p * 6).toFixed(3);
+  }
+  // desktop: progress follows the scroll while the hero is pinned (≈1 screen of scrolling);
+  // phones: plays on its own shortly after load
+  // how far the hand may drift down before it reaches the "$10 today" headline
+  let maxDrop = 0, drop = 0;
+  function measure(){
+    if (small.matches || reduce) { maxDrop = 0; return; }
+    // lowest point of the hand = the stamp's box, plus its tilt and shadow
+    const vb = stage.offsetTop + ver.offsetTop + ver.offsetHeight + ver.offsetWidth * .055 + 14;
+    maxDrop = Math.max(0, foot.offsetTop - 20 - vb);
+  }
+  addEventListener('resize', measure); document.addEventListener('langchange', () => requestAnimationFrame(measure)); measure();
+  if (document.fonts) document.fonts.ready.then(measure);
+  function goal(now){
+    if (reduce) return 1;
+    if (small.matches) return clamp((now - autoStart) / 2600);
+    return clamp(scrollY / (innerHeight * .32));
+  }
+  function loop(now){
+    const g = goal(now);
+    p += (g - p) * .16; if (Math.abs(g - p) < .0005) p = g;
+    mx += (tmx - mx) * .07; my += (tmy - my) * .07;
+    const td = Math.min(maxDrop, Math.max(0, scrollY) * .85);
+    drop += (td - drop) * .14; if (Math.abs(td - drop) < .3) drop = td;
+    stage.style.translate = `0 ${drop.toFixed(1)}px`;
+    paint(now);
+    requestAnimationFrame(loop);
+  }
+  addEventListener('scroll', navState, {passive:true}); addEventListener('resize', navState); navState();
+  if (matchMedia('(pointer:fine)').matches && !reduce){
+    const heroEl = $('hero');
+    heroEl.addEventListener('pointermove', e => { const r = heroEl.getBoundingClientRect(); tmx = ((e.clientX - r.left) / r.width) * 2 - 1; tmy = ((e.clientY - r.top) / r.height) * 2 - 1; });
+    heroEl.addEventListener('pointerleave', () => { tmx = 0; tmy = 0; });
+  }
+  paint(performance.now());
+  requestAnimationFrame(loop);
+  const cueText = () => { cue.textContent = tr('Scroll to deal', 'Desliza para repartir'); };
+  cueText(); document.addEventListener('langchange', cueText);
+  ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR');
+
+  // falling suits
+  const cv = $('petals'), ctx = cv.getContext('2d'), hero = $('hero');
+  let W = 0, H = 0, dpr = 1, parts = [], heroOn = true;
+  function size(){ dpr = Math.min(2, devicePixelRatio || 1); W = hero.clientWidth; H = hero.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const SUITS = ['♦','♥','♠','♣'];
+  function spawn(init){ const z = .4 + Math.random() * .9; return { x: Math.random() * W, y: init ? Math.random() * H : -40, z, r: Math.random() * 6.28, vr: (Math.random() - .5) * .03, vx: (Math.random() - .5) * .4, s: SUITS[Math.random() * 4 | 0], sway: Math.random() * 6.28 }; }
+  function initParts(){ size(); const n = Math.round(Math.min(46, W / 34)); parts = Array.from({length:n}, () => spawn(true)); }
+  new IntersectionObserver(es => heroOn = es[0].isIntersecting).observe(hero);
+  function draw(){
+    if (heroOn && !document.hidden){
+      ctx.clearRect(0, 0, W, H);
+      for (const q of parts){
+        q.y += (.5 + q.z * 1.1); q.sway += .01; q.x += q.vx + Math.sin(q.sway) * .3; q.r += q.vr;
+        if (q.y > H + 40) Object.assign(q, spawn(false));
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.scale(q.z, q.z);
+        const red = q.s === '♦' || q.s === '♥';
+        ctx.fillStyle = red ? 'rgba(140,0,32,.55)' : q.s === '♣' ? 'rgba(255,194,26,.6)' : 'rgba(250,243,233,.42)';
+        ctx.font = '700 34px Archivo, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(q.s, 0, 0); ctx.restore();
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  if (!reduce){ initParts(); addEventListener('resize', initParts); draw(); }
+
+  // placeholder preview (until a real VIDEO_URL is set)
+  const PREVIEW = () => `assets/preview-${LANG}.mp4`;
+  let frameVid = null;
+  if (!VIDEO_URL && !VIDEO_POSTER && !reduce && $('vph')){
+    const f = document.querySelector('.vframe');
+    frameVid = document.createElement('video');
+    frameVid.muted = true; frameVid.loop = true; frameVid.autoplay = true; frameVid.playsInline = true;
+    frameVid.setAttribute('muted', ''); frameVid.setAttribute('playsinline', ''); frameVid.setAttribute('aria-hidden', 'true');
+    frameVid.src = PREVIEW();
+    $('vph').replaceWith(frameVid); f.classList.add('live');
+  }
+  document.addEventListener('langchange', () => {
+    if (!frameVid) return;
+    if (!frameVid.src.endsWith(PREVIEW())){ frameVid.src = PREVIEW(); frameVid.play().catch(() => {}); }
+  });
+
+  // video modal
+  const modal = $('modal'), player = $('player');
+  function openVideo(){
+    let html;
+    if (!VIDEO_URL){
+      html = `<video src="${PREVIEW()}" controls autoplay muted loop playsinline></video>`;
+    } else if (/youtu\.?be/.test(VIDEO_URL)){
+      const id = (VIDEO_URL.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/) || [])[1];
+      html = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>`;
+    } else {
+      html = `<video src="${VIDEO_URL}" controls autoplay playsinline${VIDEO_POSTER ? ` poster="${VIDEO_POSTER}"` : ''}></video>`;
+    }
+    player.innerHTML = html; modal.classList.add('on'); $('mclose').focus();
+  }
+  function closeVideo(){ modal.classList.remove('on'); setTimeout(() => player.innerHTML = '', 400); }
+  document.querySelectorAll('[data-video]').forEach(el => {
+    el.addEventListener('click', openVideo);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openVideo(); } });
+  });
+  $('mclose').addEventListener('click', closeVideo);
+  modal.addEventListener('click', e => { if (e.target === modal) closeVideo(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('on')) closeVideo(); });
+
+  // Dragon vs Tiger dealer: 1st click Dragon, 2nd click Tiger (result goes on the road), 3rd click clears the cards
+  const hbHand = $('hbHand'), hbTotal = $('hbTotal'), hbBtn = $('hbBtn'), hbRoad = $('hbRoad');
+  const HB_R = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], HB_S = ['♠','♥','♦','♣'];
+  const ROWS = 6, COLS = 12;
+  let hb = [], road = [];
+  function hbWinner(){ if (hb.length < 2) return null; const d = HB_R.indexOf(hb[0].r), t = HB_R.indexOf(hb[1].r); return d > t ? 'd' : d < t ? 't' : 'e'; }
+  function hbRender(){
+    const w = hbWinner();
+    hbHand.innerHTML = [0, 1].map(i => {
+      const c = hb[i];
+      if (!c) return '<span class="hb-slot"></span>';
+      const red = c.s === '♥' || c.s === '♦';
+      const won = (w === 'd' && i === 0) || (w === 't' && i === 1);
+      return `<span class="hb-card${red ? ' red' : ''}${won ? ' win' : ''}" style="${won && i === 1 ? '--wc:var(--yellow)' : ''}" role="img" aria-label="${c.r}${c.s}"><b>${c.r}</b><i>${c.s}</i><em>${c.s}</em></span>`;
+    }).join('');
+    hbTotal.className = 'hb-total' + (w ? ' ' + w : '');
+    hbTotal.textContent = !hb.length ? tr('Try your luck', 'Prueba tu suerte')
+      : hb.length === 1 ? tr(`Dragon shows ${hb[0].r}`, `Dragón muestra ${hb[0].r}`)
+      : w === 'd' ? tr('Dragon wins', 'Gana Dragón') : w === 't' ? tr('Tiger wins', 'Gana Tigre') : tr('Tie', 'Empate');
+    hbBtn.textContent = !hb.length ? tr('Deal Dragon', 'Dar a Dragón') : hb.length === 1 ? tr('Deal Tiger', 'Dar a Tigre') : tr('Next round', 'Próxima ronda');
+    const shown = road.slice(Math.max(0, Math.ceil((road.length - ROWS * COLS + 1) / ROWS) * ROWS));
+    hbRoad.innerHTML = Array.from({length: ROWS * COLS}, (_, i) => `<i class="${shown[i] || ''}"></i>`).join('');
+    const counts = { d: 0, t: 0, e: 0 }; road.forEach(r => counts[r]++);
+    hbRoad.setAttribute('aria-label', tr(`Results chart: Dragon ${counts.d}, Tiger ${counts.t}, Tie ${counts.e}`, `Gráfico de resultados: Dragón ${counts.d}, Tigre ${counts.t}, Empate ${counts.e}`));
+  }
+  hbBtn.addEventListener('click', () => {
+    if (hb.length >= 2) hb = [];
+    else {
+      hb.push({ r: HB_R[Math.random() * 13 | 0], s: HB_S[Math.random() * 4 | 0] });
+      if (hb.length === 2) road.push(hbWinner());
+    }
+    hbRender();
+  });
+  document.addEventListener('langchange', hbRender);
+  hbRender();
+
+  // language
+  document.addEventListener('langchange', () => { ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR'); $('mclose').textContent = tr('Close ✕', 'Cerrar ✕'); });
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.l)));
+  applyLang(LANG);
+})();
+</script>
+</body>
+</html>
