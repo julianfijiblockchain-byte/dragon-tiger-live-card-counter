@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thanks · Dragon Tiger Live Card Counter</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:clamp(18px,4vw,48px);background:#E40038;color:#FAF3E9;font:17px/1.55 Archivo,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(640px,100%)}
+.brand{font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:13px;opacity:.85;margin-bottom:18px}
+h1{font-weight:900;font-size:clamp(34px,6vw,58px);line-height:.98;letter-spacing:-.04em;margin-bottom:14px}
+.lead{font-size:19px;opacity:.9;margin-bottom:26px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 26px;border-radius:999px;background:#FFC21A;color:#201408;font-weight:900;font-size:17px;text-decoration:none;text-transform:uppercase;letter-spacing:-.01em}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.steps{margin-top:30px;padding:22px 24px;border-radius:18px;background:#201408;color:#FAF3E9}
+.steps h2{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#FFC21A;margin-bottom:10px}
+.steps ol{padding-left:20px} .steps li{margin:6px 0}
+code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px}
+.small{margin-top:18px;font-size:14px;opacity:.75} .small a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">龍虎 Dragon Tiger Live Card Counter</div>
+  <h1 id="title">Thanks! Your download is starting.</h1>
+  <p class="lead" id="lead">If it doesn't start in a few seconds, press the button.</p>
+  <a class="btn" id="dl" href="#" aria-disabled="true"><span id="dltxt">Download the software</span> ↓</a>
+  <div class="steps">
+    <h2 id="sh">How to install</h2>
+    <ol id="sl">
+      <li>Right-click the downloaded zip and choose <b>Extract All</b>.</li>
+      <li>Open the folder and double-click <code>Launch Dragon Tiger Card Counter.bat</code>.</li>
+      <li>The first time it installs what it needs: a couple of minutes, with internet. After that it opens right away.</li>
+      <li>If Windows shows “Windows protected your PC”, click <b>More info</b> and then <b>Run anyway</b>.</li>
+    </ol>
+  </div>
+  <p class="small" id="foot">Keep this page bookmarked to download again. Windows 10/11. <a href="../">Back to the site</a></p>
+</main>
+<script>
+(() => {
+  const API = "https://card-counter-download.card-counter-download.workers.dev", PRODUCT = "dt";
+  const q = new URLSearchParams(location.search);
+  let lang = q.get('lang');
+  if (lang !== 'es' && lang !== 'en') { try { lang = localStorage.getItem('lang'); } catch (e) {} }
+  if (lang !== 'es' && lang !== 'en') lang = (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+  const es = lang === 'es';
+  const $ = id => document.getElementById(id);
+  document.documentElement.lang = lang;
+  if (es) {
+    $('dltxt').textContent = 'Descargar el software';
+    $('sh').textContent = 'Cómo instalar';
+    $('sl').innerHTML = '<li>Haz clic derecho en el zip descargado y elige <b>Extraer todo</b>.</li>'
+      + '<li>Abre la carpeta y haz doble clic en <code>Launch Dragon Tiger Card Counter.bat</code>.</li>'
+      + '<li>La primera vez instala lo necesario: un par de minutos, con internet. Después abre al instante.</li>'
+      + '<li>Si Windows muestra “Windows protegió su PC”, haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.</li>';
+    $('foot').innerHTML = 'Guarda esta página en favoritos para volver a descargar. Windows 10/11. <a href="../">Volver al sitio</a>';
+  }
+  // Whop adds ?payment_id=pay_...&status=success; remember it so this page works again later
+  const key = 'pay_' + PRODUCT;
+  let pay = q.get('payment_id') || q.get('payment') || '';
+  try { if (/^pay_/.test(pay)) localStorage.setItem(key, pay); else pay = localStorage.getItem(key) || ''; } catch (e) {}
+  const failed = q.get('status') && q.get('status') !== 'success';
+  if (failed || !/^pay_[A-Za-z0-9]+$/.test(pay)) {
+    $('title').textContent = es ? 'No encontramos tu pago.' : "We couldn't find your payment.";
+    $('lead').innerHTML = failed
+      ? (es ? 'El pago no se completó. Puedes <a href="../#pricing" style="color:inherit">intentarlo de nuevo</a>.' : 'The payment didn\'t go through. You can <a href="../#pricing" style="color:inherit">try again</a>.')
+      : (es ? 'Abre esta página desde el enlace al que te llevó el pago, o escríbenos con tu recibo de Whop.' : 'Open this page from the link the payment took you to, or contact us with your Whop receipt.');
+    return;
+  }
+  const url = API + '/download?product=' + PRODUCT + '&payment_id=' + encodeURIComponent(pay);
+  const btn = $('dl'); btn.href = url; btn.removeAttribute('aria-disabled');
+  if (es) { $('title').textContent = '¡Gracias! Tu descarga está empezando.'; $('lead').textContent = 'Si no empieza en unos segundos, toca el botón.'; }
+  if (q.get('payment_id')) setTimeout(() => { location.href = url; }, 700);
+  else { $('title').textContent = es ? 'Tu descarga' : 'Your download'; $('lead').textContent = es ? 'Toca el botón para descargar de nuevo.' : 'Press the button to download again.'; }
+})();
+</script>
+</body>
+</html>
