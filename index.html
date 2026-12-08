@@ -53,11 +53,10 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 .brand i{font-style:normal;font-family:var(--kanji);font-size:18px;line-height:1}
 .right{position:absolute;right:clamp(14px,calc(30 * var(--u)),40px);display:flex;align-items:center;gap:10px}
 .lang{display:flex;border:1.5px solid currentColor;border-radius:999px;padding:2px}
-.lang{cursor:pointer;color:inherit;transition:transform .3s var(--ease)}
-.lang:hover{transform:translateY(-1px)}
-.lang b{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 12px;min-width:46px;text-align:center;border-radius:999px;background:currentColor}
-.lang b span{color:var(--red)}
-.nav.on-cream .lang b span{color:var(--cream)}
+.lang button{font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 9px;border-radius:999px;color:inherit;cursor:pointer}
+.lang button.on{background:currentColor}
+.lang button.on span{color:var(--red)}
+.nav.on-cream .lang button.on span{color:var(--cream)}
 .pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;background:var(--yellow);color:var(--ink);font-weight:900;font-stretch:84%;text-transform:uppercase;font-size:14px;letter-spacing:.02em;white-space:nowrap;transition:transform .35s var(--ease)}
 .nav.on-cream .pill{background:var(--red);color:var(--cream)}
 .pill:hover{transform:translateY(-2px)}
@@ -348,12 +347,11 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
   <a href="#" class="brand" aria-label="Dragon Tiger Live Card Counter home"><i>龍虎</i><span>Dragon Tiger Live Card Counter</span></a>
   <nav class="links" aria-label="Main">
     <a href="#features">Features</a>
-    <a href="#math">The math</a>
     <a href="#pricing">Pricing</a>
     <a href="#faq">FAQ</a>
   </nav>
   <div class="right">
-    <button type="button" class="lang" id="langBtn" data-dyn title="Language · Idioma · 语言" aria-label="Change language"><b><span id="langLbl">EN</span></b></button>
+    <div class="lang" role="group" aria-label="Language" data-dyn><button type="button" data-l="en" lang="en"><span>EN</span></button><button type="button" data-l="es" lang="es"><span>ES</span></button><button type="button" data-l="zh" lang="zh"><span>中文</span></button></div>
     <a href="#pricing" class="pill buy"><span class="full">Get it ·</span>&nbsp;$10</a>
   </div>
 </header>
@@ -445,22 +443,6 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
       <div class="frow rv"><span class="n">04</span><h3>Picks your side</h3><p>Its advice is almost always: don't bet. If you're betting anyway, it picks Dragon or Tiger from the last cards dealt, the winners and streaks on the chart, and the Hi-Lo count.</p></div>
       <div class="frow rv"><span class="n">05</span><h3>Reads the screen</h3><p>Draw a box over the two cards and it reads them on its own, with the same self-learning recognition as the blackjack counter. Joining mid-shoe? It reads the roadmap too.</p></div>
       <div class="frow rv"><span class="n">06</span><h3>Keeps the score</h3><p>Running and true count, the results chart and streaks, your bets, your balance round by round, and separate profiles.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- MATH -->
-<section class="inksec framed" id="math">
-  <div class="inner">
-    <h2 class="sec-title rv d1">The math</h2>
-    <p class="sec-lead rv d2">Dragon and Tiger each get one card from the same shoe, so they always have exactly the same chance. Anyone selling you a Dragon-vs-Tiger “predictor” is selling you a coin flip with a tie-shaped tax.</p>
-    <div class="eqgrid rv">
-      <div class="l"><span>P(Dragon) = P(Tiger)</span><b>always equal</b></div>
-      <div class="l"><span>EV(Dragon or Tiger)</span><b class="r">−P(tie) ÷ 2 · never positive</b></div>
-      <div class="l"><span>Tie, fresh shoe (11:1)</span><b class="r">7.47% · EV −10.4%</b></div>
-      <div class="l"><span>Suited tie, fresh shoe (50:1)</span><b class="r">1.69% · EV −14.0%</b></div>
-      <div class="l"><span>Its default advice</span><b class="g">don't bet</b></div>
-      <div class="l"><span>If you bet anyway</span><b class="g">Dragon or Tiger: last cards, streaks, Hi-Lo</b></div>
     </div>
   </div>
 </section>
@@ -924,7 +906,7 @@ function applyLang(l){
   document.documentElement.lang = l;
   document.title = PAGE_META[l][0];
   const md = document.querySelector('meta[name=description]'); if (md) md.content = PAGE_META[l][1];
-  const lbl = document.getElementById('langLbl'); if (lbl) lbl.textContent = LANG_LABEL[l];
+  document.querySelectorAll('.lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
   document.querySelectorAll('a[data-xlink]').forEach(a => a.href = a.dataset.xlink + '?lang=' + l);
   try { localStorage.setItem('lang', l); } catch (e) {}
   document.dispatchEvent(new Event('langchange'));
@@ -1113,7 +1095,7 @@ function applyLang(l){
 
   // language
   document.addEventListener('langchange', () => { ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR'); $('mclose').textContent = tr('Close ✕', 'Cerrar ✕'); });
-  document.getElementById('langBtn').addEventListener('click', () => applyLang(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]));
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.l)));
   applyLang(LANG);
 })();
 </script>
