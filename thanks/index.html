@@ -36,7 +36,7 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
       <li>If Windows shows “Windows protected your PC”, click <b>More info</b> and then <b>Run anyway</b>.</li>
     </ol>
   </div>
-  <p class="small" id="foot">Keep this page bookmarked to download again. Windows 10/11. <a href="../">Back to the site</a></p>
+  <p class="small" id="foot">Your purchase is linked to this browser: bookmark this page to download again here (up to 5 times). Windows 10/11. <a href="../">Back to the site</a></p>
 </main>
 <script>
 (() => {
@@ -55,7 +55,7 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
       + '<li>Abre la carpeta y haz doble clic en <code>Launch Dragon Tiger Card Counter.bat</code>.</li>'
       + '<li>La primera vez instala lo necesario: un par de minutos, con internet. Después abre al instante.</li>'
       + '<li>Si Windows muestra “Windows protegió su PC”, haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.</li>';
-    $('foot').innerHTML = 'Guarda esta página en favoritos para volver a descargar. Windows 10/11. <a href="../">Volver al sitio</a>';
+    $('foot').innerHTML = 'Tu compra queda vinculada a este navegador: guarda esta página en favoritos para volver a descargar aquí (hasta 5 veces). Windows 10/11. <a href="../">Volver al sitio</a>';
   }
   // Whop adds ?payment_id=pay_...&status=success; remember it so this page works again later
   const key = 'pay_' + PRODUCT;
@@ -69,7 +69,12 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
       : (es ? 'Abre esta página desde el enlace al que te llevó el pago, o escríbenos con tu recibo de Whop.' : 'Open this page from the link the payment took you to, or contact us with your Whop receipt.');
     return;
   }
-  const url = API + '/download?product=' + PRODUCT + '&payment_id=' + encodeURIComponent(pay);
+  // a private random id for this browser: the first download locks the purchase to it,
+  // so a copied link doesn't work anywhere else
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let dev = '';
+  try { dev = localStorage.getItem('dl_device') || ''; if (!/^[a-f0-9]{32}$/.test(dev)) { dev = newId(); localStorage.setItem('dl_device', dev); } } catch (e) { dev = newId(); }
+  const url = API + '/download?product=' + PRODUCT + '&payment_id=' + encodeURIComponent(pay) + '&device=' + dev;
   const btn = $('dl'); btn.href = url; btn.removeAttribute('aria-disabled');
   if (es) { $('title').textContent = '¡Gracias! Tu descarga está empezando.'; $('lead').textContent = 'Si no empieza en unos segundos, toca el botón.'; }
   if (q.get('payment_id')) setTimeout(() => { location.href = url; }, 700);
