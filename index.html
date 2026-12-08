@@ -156,8 +156,7 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 .vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vframe.live .vplay{left:auto;top:auto;right:clamp(14px,calc(28 * var(--u)),30px);bottom:clamp(14px,calc(28 * var(--u)),30px);width:clamp(54px,calc(84 * var(--u)),90px);transform:none}
 .vframe.live:hover .vplay{transform:scale(1.1)}
-.vframe.playing{cursor:default}
-.vframe.playing .vplay{display:none}
+.vframe.live{cursor:default}
 .pv-tag{position:absolute;left:clamp(12px,calc(24 * var(--u)),26px);top:clamp(12px,calc(24 * var(--u)),26px);z-index:2;background:var(--ink);color:var(--cream);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px;pointer-events:none}
 .vframe .ph + .vplay{top:auto;bottom:clamp(20px,calc(40 * var(--u)),50px);transform:translateX(-50%)}
 .vframe:hover .ph + .vplay{transform:translateX(-50%) scale(1.1)}
@@ -427,9 +426,8 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
   <div class="inner">
     <h2 class="sec-title rv d1">See it work</h2>
     <p class="sec-lead rv d2">A real session, recorded at a live table. Cards read off the screen, every bet priced before the next deal.</p>
-    <div class="vframe rv" data-video role="button" tabindex="0" aria-label="Play the video">
+    <div class="vframe rv">
       <div class="ph" id="vph"><b>Video coming soon</b><span>Recorded at a real live table. Dropping very soon.</span></div>
-      <span class="vplay" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FAF3E9"><path d="M7 4.5v15l12-7.5z"/></svg></span>
       <span class="sr">(video)</span>
     </div>
   </div>
@@ -848,31 +846,17 @@ function applyLang(l){
   if (!VIDEO_POSTER && $('vph') && !/youtu\.?be/.test(VIDEO_URL)){
     const f = document.querySelector('.vframe');
     frameVid = document.createElement('video');
-    frameVid.muted = true; frameVid.loop = true; frameVid.autoplay = !reduce; frameVid.playsInline = true;
+    frameVid.muted = true; frameVid.loop = true; frameVid.autoplay = true; frameVid.playsInline = true;
     frameVid.setAttribute('muted', ''); frameVid.setAttribute('playsinline', ''); frameVid.setAttribute('aria-hidden', 'true');
     frameVid.src = VIDEO_URL || PREVIEW(); if (VIDEO_URL) frameVid.poster = 'assets/dragon-tiger-poster.jpg';
     $('vph').replaceWith(frameVid); f.classList.add('live');
+    frameVid.play().catch(() => addEventListener('pointerdown', () => frameVid.play().catch(() => {}), {once:true}));
   }
   document.addEventListener('langchange', () => {
     if (!frameVid || VIDEO_URL) return;
     if (!frameVid.src.endsWith(PREVIEW())){ frameVid.src = PREVIEW(); frameVid.play().catch(() => {}); }
   });
 
-  // video: a click plays it from the start, with sound and controls, right in the frame (no popup);
-  // when it ends it goes back to the silent loop
-  const vframe = document.querySelector('.vframe');
-  function playInline(){
-    if (!frameVid || vframe.classList.contains('playing')) return;
-    vframe.classList.add('playing');
-    frameVid.loop = false; frameVid.muted = false; frameVid.controls = true; frameVid.currentTime = 0;
-    frameVid.play().catch(() => {});
-  }
-  vframe.addEventListener('click', playInline);
-  vframe.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !vframe.classList.contains('playing')){ e.preventDefault(); playInline(); } });
-  if (frameVid) frameVid.addEventListener('ended', () => {
-    vframe.classList.remove('playing'); frameVid.controls = false; frameVid.muted = true; frameVid.loop = true;
-    if (!reduce) frameVid.play().catch(() => {});
-  });
 
   // Dragon vs Tiger dealer: 1st click Dragon, 2nd click Tiger (result goes on the road), 3rd click clears the cards
   const hbHand = $('hbHand'), hbTotal = $('hbTotal'), hbBtn = $('hbBtn'), hbRoad = $('hbRoad');
