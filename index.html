@@ -567,7 +567,7 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
                  Empty = the placeholder preview (assets/preview-en.mp4 / preview-es.mp4).
    VIDEO_POSTER: optional still image shown in the video frame (e.g. "assets/poster.jpg"). */
 const CHECKOUT_URL = "https://whop.com/checkout/plan_VZBcoF5xBwh0S";
-const VIDEO_URL = "";
+const VIDEO_URL = "assets/dragon-tiger-ad.mp4";
 const VIDEO_POSTER = "";
 
 /* ==================== Language (EN / ES) ==================== */
@@ -843,16 +843,16 @@ function applyLang(l){
   // placeholder preview (until a real VIDEO_URL is set)
   const PREVIEW = () => `assets/preview-${LANG}.mp4`;
   let frameVid = null;
-  if (!VIDEO_URL && !VIDEO_POSTER && !reduce && $('vph')){
+  if (!VIDEO_POSTER && !reduce && $('vph') && !/youtu\.?be/.test(VIDEO_URL)){
     const f = document.querySelector('.vframe');
     frameVid = document.createElement('video');
     frameVid.muted = true; frameVid.loop = true; frameVid.autoplay = true; frameVid.playsInline = true;
     frameVid.setAttribute('muted', ''); frameVid.setAttribute('playsinline', ''); frameVid.setAttribute('aria-hidden', 'true');
-    frameVid.src = PREVIEW();
+    frameVid.src = VIDEO_URL || PREVIEW(); if (VIDEO_URL) frameVid.poster = 'assets/dragon-tiger-poster.jpg';
     $('vph').replaceWith(frameVid); f.classList.add('live');
   }
   document.addEventListener('langchange', () => {
-    if (!frameVid) return;
+    if (!frameVid || VIDEO_URL) return;
     if (!frameVid.src.endsWith(PREVIEW())){ frameVid.src = PREVIEW(); frameVid.play().catch(() => {}); }
   });
 
@@ -866,7 +866,7 @@ function applyLang(l){
       const id = (VIDEO_URL.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/) || [])[1];
       html = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>`;
     } else {
-      html = `<video src="${VIDEO_URL}" controls autoplay playsinline${VIDEO_POSTER ? ` poster="${VIDEO_POSTER}"` : ''}></video>`;
+      html = `<video src="${VIDEO_URL}" controls autoplay playsinline poster="${VIDEO_POSTER || 'assets/dragon-tiger-poster.jpg'}"></video>`;
     }
     player.innerHTML = html; modal.classList.add('on'); $('mclose').focus();
   }
