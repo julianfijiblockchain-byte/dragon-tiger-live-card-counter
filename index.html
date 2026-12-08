@@ -53,10 +53,11 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 .brand i{font-style:normal;font-family:var(--kanji);font-size:18px;line-height:1}
 .right{position:absolute;right:clamp(14px,calc(30 * var(--u)),40px);display:flex;align-items:center;gap:10px}
 .lang{display:flex;border:1.5px solid currentColor;border-radius:999px;padding:2px}
-.lang button{font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 9px;border-radius:999px}
-.lang button.on{background:currentColor}
-.lang button.on span{color:var(--red)}
-.nav.on-cream .lang button.on span{color:var(--cream)}
+.lang{cursor:pointer;color:inherit;transition:transform .3s var(--ease)}
+.lang:hover{transform:translateY(-1px)}
+.lang b{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 12px;min-width:46px;text-align:center;border-radius:999px;background:currentColor}
+.lang b span{color:var(--red)}
+.nav.on-cream .lang b span{color:var(--cream)}
 .pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;background:var(--yellow);color:var(--ink);font-weight:900;font-stretch:84%;text-transform:uppercase;font-size:14px;letter-spacing:.02em;white-space:nowrap;transition:transform .35s var(--ease)}
 .nav.on-cream .pill{background:var(--red);color:var(--cream)}
 .pill:hover{transform:translateY(-2px)}
@@ -352,7 +353,7 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
     <a href="#faq">FAQ</a>
   </nav>
   <div class="right">
-    <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en"><span>EN</span></button><button type="button" data-l="es"><span>ES</span></button></div>
+    <button type="button" class="lang" id="langBtn" data-dyn title="Language · Idioma · 语言" aria-label="Change language"><b><span id="langLbl">EN</span></b></button>
     <a href="#pricing" class="pill buy"><span class="full">Get it ·</span>&nbsp;$10</a>
   </div>
 </header>
@@ -570,11 +571,13 @@ const CHECKOUT_URL = "https://whop.com/checkout/plan_VZBcoF5xBwh0S";
 const VIDEO_URL = "assets/dragon-tiger-ad.mp4";
 const VIDEO_POSTER = "";
 
-/* ==================== Language (EN / ES) ==================== */
+/* ==================== Language (EN / ES / 中文) ==================== */
 const PAGE_META = {
   en: ["Dragon Tiger Live Card Counter · $10", "Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe, tells you when not to bet and which side to take if you do, live. Tuned with online virtual casinos. $10."],
-  es: ["Dragon Tiger Live Card Counter · Contador de cartas en vivo · $10", "Dragon Tiger Live Card Counter sigue cada carta del zapato de 8 mazos, te dice cuándo no apostar y qué lado elegir si apuestas igual, en vivo. Afinado con casinos virtuales online. $10."]
+  es: ["Dragon Tiger Live Card Counter · Contador de cartas en vivo · $10", "Dragon Tiger Live Card Counter sigue cada carta del zapato de 8 mazos, te dice cuándo no apostar y qué lado elegir si apuestas igual, en vivo. Afinado con casinos virtuales online. $10."],
+  zh: ["Dragon Tiger Live Card Counter · 龙虎实时算牌器 · $10", "Dragon Tiger Live Card Counter 追踪 8 副牌牌靴中的每一张牌，实时告诉你何时不该下注，以及如果下注该选哪一边。基于线上虚拟赌场调校。$10。"]
 };
+const ARROW = `<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
 const I18N_ES = {
   [`Picks your side`]: `Elige tu lado`,
   [`How do I get it after paying?+`]: `¿Cómo lo recibo después de pagar?<span class="pl">+</span>`,
@@ -683,19 +686,232 @@ const I18N_ES = {
   [`Tie`]: `Empate`,
   [`Close ✕`]: `Cerrar ✕`
 };
+const I18N_ZH = {
+  // --- shared / Blackjack
+  [`Video player`]: `视频播放器`,
+  [`How do I get it after paying?+`]: `付款后如何获取？<span class="pl">+</span>`,
+  [`Right after you pay you're sent back to this site and the download starts on its own (it also stays in your Whop account). Unzip it, double-click Launch Blackjack Card Counter.bat and the first run installs what it needs: a couple of minutes, with internet. After that it opens right away.`]: `付款后你会立刻回到本网站，下载会自动开始（文件也会保留在你的 Whop 账户中）。解压 zip，双击 <code>Launch Blackjack Card Counter.bat</code>，首次运行会自动安装所需组件：需要几分钟并联网。之后即可直接打开。`,
+  [`In action`]: `实战演示`,
+  [`Features`]: `功能`,
+  [`Pricing`]: `价格`,
+  [`FAQ`]: `常见问题`,
+  [`Get it · $10`]: `<span class="full">购买 ·</span>&nbsp;$10`,
+  [`Live card counter · tuned with online virtual casinos · works on any blackjack you can see`]: `实时算牌器 · 基于线上虚拟赌场调校 · 适用于你能在屏幕上看到的任何 21 点`,
+  [`$10 today. Maybe millions tomorrow.*`]: `今天 $10，<br>明天也许百万。<sup>*</sup>`,
+  [`*Emphasis on “maybe”. It watches the live table, reads every card with computer vision, keeps the Hi-Lo count and tells you the best play and the best bet. In real time.`]: `<i>*重点在“也许”。</i>它观察真人牌桌，用计算机视觉读取每一张牌，维持 Hi‑Lo 计数，并告诉你最佳打法和最佳下注。全程实时。`,
+  [`Watch it work`]: `观看演示`,
+  [`Get it for $10`]: `$10 立即购买` + ARROW,
+  [`Reads every card`]: `读取每一张牌`,
+  [`Hi-Lo running & true count`]: `Hi‑Lo 流水计数与真实计数`,
+  [`The best play for your hand`]: `为你的手牌给出最佳打法`,
+  [`The best bet for the count`]: `根据计数给出最佳下注`,
+  [`A stop-loss that actually stops you`]: `真正能让你停手的止损`,
+  [`Learns your table`]: `学习你的牌桌`,
+  [`OBS overlay`]: `OBS 叠加层`,
+  [`[ House chip ]`]: `[ 庄家筹码 ]`,
+  [`Decks`]: `牌副数`, [`8, live tables`]: `8 副，真人牌桌`,
+  [`Count`]: `计数`, [`Hi-Lo, running & true`]: `Hi‑Lo，流水与真实`,
+  [`Best play`]: `最佳打法`, [`Strategy + deviations`]: `基本策略 + 偏离打法`,
+  [`Bet sizing`]: `下注额`, [`By true count`]: `按真实计数`,
+  [`Setup`]: `安装`, [`One double-click`]: `双击一下`,
+  [`Price`]: `价格`, [`$10, once`]: `<em>$10</em>，一次买断`,
+  [`It sees the table the way you do. Then it does the math you don't want to.`]: `<span>它像你一样 </span><span>看牌桌。</span><span>然后替你算<em>那些账</em></span><span>——你不想算的那些。</span>`,
+  [`Built for live dealer tables, where cards arrive tilted, stacked and half-hidden. That's exactly what it was trained on.`]: `专为真人荷官牌桌打造：牌会倾斜、叠放、被遮住一半。它正是用这样的画面训练出来的。`,
+  [`See itwork`]: `<span>看它</span><span class="o">实战</span>`,
+  [`A real session at a live table. Every card read, tagged and counted while the dealer is still dealing.`]: `一场真实的真人牌桌对局。荷官还在发牌，每张牌就已被读取、标记并计入计数。`,
+  [`Real recording · press play`]: `<i></i><span>真实录屏 · 点击播放</span>`,
+  [`Every card, read and tagged. Green +1, blue 0, red −1.`]: `每张牌都会被读取并标记。绿色 +1，蓝色 0，红色 −1。`,
+  [`Your hand, picked out from the whole table.`]: `从整张牌桌中识别出你的手牌。`,
+  [`The count. Big number, good news.`]: `计数。数字越大，消息越好。`,
+  [`When to bet, how much, and when to stop.`]: `何时下注、下多少、何时停手。`,
+  [`What's likely next, versus a normal shoe.`]: `下一张牌的可能性，与正常牌靴对比。`,
+  [`What $10buys`]: `<span>$10 能买到</span><span class="o">什么</span>`,
+  [`It sees what you see.`]: `你看到的，它也看得到。`,
+  [`Cards in perspective, rotated, half-covered by the next one. It pairs each value with its suit, remembers cards that get covered, and checks itself against the hand-total bubbles.`]: `透视角度的牌、旋转的牌、被下一张遮住一半的牌。它把每个点数与花色配对，记住被遮住的牌，并用每手牌的总点数气泡自我校验。`,
+  [`It learns your table.`]: `它会学习你的牌桌。`,
+  [`It teaches itself whenever a hand total confirms a read and saves everything for good. Misread a card? Click it and correct it.`]: `每当一手牌的总点数证实了读取结果，它就会自我学习，并永久保存。读错了一张牌？点击它即可更正。`,
+  [`It counts. Properly.`]: `它会计数，而且算得准。`,
+  [`Hi-Lo running count and true count per deck remaining, exactly how many of each card are left, the odds of the next one, and the best amount to bet.`]: `Hi‑Lo 流水计数和按剩余副数计算的真实计数、每种牌还剩多少张、下一张的概率，以及最佳下注金额。`,
+  [`It tells you the best play.`]: `它告诉你最佳打法。`,
+  [`Basic strategy for your hand, with count-based deviations when the true count says the textbook is wrong.`]: `为你的手牌给出基本策略；当真实计数表明教科书打法不对时，给出基于计数的偏离打法。`,
+  [`It manages your money.`]: `它帮你管理资金。`,
+  [`Bet size from the count, a session plan, risk of going broke and a stop-loss that tells you when to walk away.`]: `根据计数决定下注额，制定对局计划，计算输光的风险，并设置止损，告诉你何时该离场。`,
+  [`It plays nice with streams.`]: `它很适合直播。`,
+  [`Transparent OBS overlay with the live count, and OBS virtual camera as input.`]: `透明的 OBS 叠加层实时显示计数，并支持以 OBS 虚拟摄像头作为输入。`,
+  [`Thecount`]: `<span>关于</span><span class="o">计数</span>`,
+  [`Hi-Lo is the classic system: every card that leaves the shoe moves the count. A high count means the shoe is rich in tens and aces, which is good for you.`]: `Hi‑Lo 是经典的算牌系统：每一张离开牌靴的牌都会改变计数。计数越高，说明牌靴里剩下的 10 点牌和 A 越多，这对你有利。`,
+  [`Low cards`]: `小牌`, [`Neutral`]: `中性牌`, [`High cards`]: `大牌`,
+  [`True count`]: `真实计数`, [`running count ÷ decks left`]: `流水计数 ÷ 剩余副数`,
+  [`Your edge`]: `你的优势`, [`≈ −0.5% + 0.5% per true count`]: `≈ −0.5% + 每点真实计数 0.5%`,
+  [`16 vs dealer 10`]: `16 对庄家 10`, [`stand when true count ≥ 0`]: `真实计数 ≥ 0 时停牌`,
+  [`What this software does`]: `这款软件做什么`, [`all of it, every card, in real time`]: `以上全部，每一张牌，实时完成`,
+  [`Bet $10. Win.The software was free.`]: `<span>下注 $10。赢了。</span><span class="o">软件就等于免费。</span>`,
+  [`the software`]: `软件`,
+  [`one winning $10 hand`]: `赢一手 $10`,
+  [`free`]: `免费`,
+  [`Lose, and you're out the $10 you were going to hand the casino anyway. At least this time you got software. This is arithmetic, not a refund policy.`]: `输了，也只是那 $10——反正你本来也要交给赌场。至少这次你得到了一款软件。这是算术，不是退款政策。`,
+  [`Up and runningbefore the next shoe`]: `<span>下一靴牌之前</span><span class="o">就能用上</span>`,
+  [`Double-click`]: `双击`,
+  [`Unzip and open Launch Blackjack Card Counter.bat. The first run installs everything it needs, Python included.`]: `解压并打开 <code>Launch Blackjack Card Counter.bat</code>。首次运行会自动安装所需的一切，包括 Python。`,
+  [`Draw a box`]: `框选牌桌`,
+  [`Open your live table, hit Table area and drag a box over the cards and the total bubbles. Pick your hand.`]: `打开你的真人牌桌，点击 <code>Table area</code>（牌桌区域），在牌和总点数气泡上拖出一个框，再选出你的手牌。`,
+  [`Play`]: `开玩`,
+  [`Count, true count, the play, the odds and the bet, updated with every card dealt.`]: `计数、真实计数、打法、概率和下注，随每一张发出的牌实时更新。`,
+  [`Online virtual casinos (8 decks)`]: `<i></i>线上虚拟赌场（8 副牌）`,
+  [`Any live dealer table on screen`]: `<i></i>屏幕上的任何真人荷官牌桌`,
+  [`OBS virtual camera input`]: `<i></i>OBS 虚拟摄像头输入`,
+  [`Costs lessthan the minimum bet`]: `<span>价格低于</span><span class="o">最低下注</span>`,
+  [`No subscription. No “pro plan”. No upsell. Ten dollars, once, and it's yours.`]: `无订阅。无“专业版”。无追加销售。$10，一次付款，永久归你。`,
+  [`Lifetime`]: `终身`,
+  [`one-time`]: `一次性`,
+  [`Possibly the best $10 you'll ever spend.*`]: `可能是你花得最值的 $10。*`,
+  [`Live mode for 8-deck live dealer tables`]: `适用于 8 副牌真人荷官牌桌的实时模式`,
+  [`Self-learning card recognition`]: `自学习的识牌功能`,
+  [`Strategy, deviations & next-card odds`]: `策略、偏离打法和下一张牌的概率`,
+  [`Bankroll coach & stop-loss`]: `资金管理教练和止损`,
+  [`OBS overlay for streamers`]: `为主播准备的 OBS 叠加层`,
+  [`Buy now · $10`]: `立即购买 · $10` + ARROW,
+  [`Windows 10/11 · instant download after payment · app in English, Spanish & Chinese · *Possibly.`]: `Windows 10/11 · 付款后立即下载 · 应用支持英文、西班牙文和中文 · *可能。`,
+  [`Straightanswers`]: `<span>直接</span><span class="o">回答</span>`,
+  [`Will this make me a millionaire?+`]: `这能让我成为百万富翁吗？<span class="pl">+</span>`,
+  [`Probably not. Counting gives a small edge in good conditions (about 0.5% to 1.5%), and live online shoes are often shuffled early, which shrinks it. The millions are a joke. The $10 bargain is real.`]: `大概不会。条件好的时候，算牌能带来小幅优势（约 0.5% 到 1.5%），而线上真人牌桌常常提早洗牌，会让优势缩小。百万是个玩笑。$10 的超值是真的。`,
+  [`Which games does it work with?+`]: `适用于哪些游戏？<span class="pl">+</span>`,
+  [`It was tuned with online virtual casinos (8 decks, cards in perspective, total bubbles), but it works by visual recognition, so any blackjack you can see on screen works.`]: `它基于线上虚拟赌场调校（8 副牌、透视角度的牌、总点数气泡），但它靠视觉识别工作，所以你在屏幕上能看到的任何 21 点都能用。`,
+  [`Does it bet for me?+`]: `它会替我下注吗？<span class="pl">+</span>`,
+  [`No. It reads and advises. Every decision and every click is yours.`]: `不会。它只负责读牌和给建议。每一个决定、每一次点击都由你自己完成。`,
+  [`Is it allowed?+`]: `这样允许吗？<span class="pl">+</span>`,
+  [`Counting cards isn't illegal, but many online casinos ban assistance software in their terms and can limit or close accounts. Check your casino's rules. Using it is your responsibility.`]: `算牌并不违法，但许多线上赌场在条款中禁止使用辅助软件，并可能限制或关闭账户。请查看你所在赌场的规则。使用责任由你自行承担。`,
+  [`What do I need?+`]: `我需要什么？<span class="pl">+</span>`,
+  [`A Windows 10 or 11 PC. The first run installs everything automatically. The app is in English, Spanish and Chinese.`]: `一台 Windows 10 或 11 电脑。首次运行会自动安装一切。应用支持英文、西班牙文和中文。`,
+  [`Is the $10 rule a refund?+`]: `$10 规则是退款吗？<span class="pl">+</span>`,
+  [`No. It's arithmetic. Win one $10 hand and you've made back what you paid. Lose and, well, it's a casino.`]: `不是。这是算术。赢一手 $10，你就赚回了买软件的钱。输了嘛……这里毕竟是赌场。`,
+  [`Ten dollars.One good hand pays for it.`]: `<span>十美元。</span><span class="o">赢一手好牌就回本。</span>`,
+  [`After that, every count, every play and every bet suggestion is on the house.`]: `之后，每一次计数、每一个打法和每一条下注建议，都算庄家请客。`,
+  [`Also playing Dragon Tiger?`]: `也玩龙虎？`,
+  [`Dragon Tiger Live Card Counter: exact odds for every bet, every round. Also $10.`]: `Dragon Tiger Live Card Counter：每一轮、每一注的精确概率。同样 $10。`,
+  [`See it →`]: `去看看 →`,
+  [`Blackjack Live Card Counter is a statistical analysis and training tool. It does not guarantee winnings and nothing on this site is financial advice. Gambling involves risk of loss: only play with money you can afford to lose. 18+ only, where online gambling is legal.`]: `Blackjack Live Card Counter 是一款统计分析和训练工具。它不保证盈利，本网站的任何内容都不构成财务建议。赌博存在亏损风险：只用你输得起的钱去玩。仅限 18 岁以上，且仅限线上博彩合法的地区。`,
+  [`This is an independent product, not affiliated with, endorsed by, or connected to any casino or game provider. Many casinos prohibit assistance software; check the terms of the site you play on.`]: `本产品为独立产品，与任何赌场或游戏提供商均无关联、未获其认可，也无任何联系。许多赌场禁止使用辅助软件；请查看你所玩网站的条款。`,
+  [`If gambling stops being fun, get free, confidential help at BeGambleAware.org.`]: `如果赌博不再有趣，请在 <a href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware.org</a> 获取免费、保密的帮助。`,
+  // Blackjack messages built in code
+  [`Checkout coming soon. (Site owner: set <code>CHECKOUT_URL</code> in the script.)`]: `结账即将开放。（网站所有者：请在脚本中设置 <code>CHECKOUT_URL</code>。）`,
+  [`Move your cursor down to deal`]: `向下移动鼠标来发牌`,
+  [`Best play: Stand`]: `最佳打法：停牌`,
+  [`16 vs 10`]: `16 对 10`,
+  [`BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON 17 · INSURANCE PAYS 2 TO 1`]: `21 点赔 3 比 2 · 庄家 17 点停牌 · 保险赔 2 比 1`,
+  [`Try your luck`]: `试试手气`,
+  [`Hit · 1 card`]: `要牌 · 1 张`,
+  [`Clear hand`]: `新一手`,
+  [`Close ✕`]: `关闭 ✕`,
+
+  // --- Dragon Tiger
+  [`Picks your side`]: `帮你选边`,
+  [`Right after you pay you're sent back to this site and the download starts on its own (it also stays in your Whop account). Unzip it, double-click Launch Dragon Tiger Card Counter.bat and the first run installs what it needs: a couple of minutes, with internet. After that it opens right away. You need a Windows 10 or 11 PC.`]: `付款后你会立刻回到本网站，下载会自动开始（文件也会保留在你的 Whop 账户中）。解压 zip，双击 <code>Launch Dragon Tiger Card Counter.bat</code>，首次运行会自动安装所需组件：需要几分钟并联网。之后即可直接打开。需要一台 Windows 10 或 11 电脑。`,
+  [`The math`]: `数学原理`,
+  [`Live card counter · tuned with online virtual casinos · works on any table you can see`]: `实时算牌器 · 基于线上虚拟赌场调校 · 适用于你能看到的任何牌桌`,
+  [`Ten bucks in. Unvaluable returns out.*`]: `投入十美元，<br>换回无价回报。<sup>*</sup>`,
+  [`*“Unvaluable” isn't a word. Neither is “guaranteed”. It tracks every card dealt from the 8-deck shoe, tells you when not to bet, and which side to take if you do. Live.`]: `<i>*“无价”不是承诺，“稳赚”更不是。</i>它追踪 8 副牌牌靴发出的每一张牌，告诉你何时不该下注，以及如果下注该选哪一边。实时进行。`,
+  [`Spec sheet`]: `规格表`,
+  [`Introduction`]: `简介`,
+  [`[ House crest ]`]: `[ 庄家徽章 ]`,
+  [`Shoe tracked`]: `追踪牌靴`,
+  [`8 decks · 416 cards`]: `8 副牌 · 416 张`,
+  [`Bets priced`]: `计算的注项`,
+  [`7, every round`]: `7 种，每一轮`,
+  [`Default advice`]: `默认建议`,
+  [`Don't bet`]: `<em>别</em>下注`,
+  [`If you bet anyway`]: `如果仍要下注`,
+  [`Dragon or Tiger`]: `龙或虎`,
+  [`The only Dragon Tiger bot honest enough to tell you not to bet. And sharp enough to pick your side if you do.`]: `<span>唯一一个诚实到 </span><span>会劝你 </span><span><em>别下注</em>的龙虎机器人。也足够聪明，</span><span>在你下注时帮你选边。</span>`,
+  [`Dragon and Tiger always have exactly the same chance, so its advice is almost always: don't bet. If you're betting anyway, it picks Dragon or Tiger from the last cards dealt, the streaks on the chart and the Hi-Lo count. The Tie? Almost never.`]: `龙和虎的胜率永远完全相同，所以它的建议几乎总是：别下注。如果你仍要下注，它会根据最近发出的牌、走势图上的连胜和 Hi-Lo 计数，在龙和虎之间帮你选一边。押和局？几乎从不。`,
+  [`04 / 06 — In action`]: `04 / 06 — 实战演示`,
+  [`See it work`]: `观看演示`,
+  [`A real session, recorded at a live table. Cards read off the screen, every bet priced before the next deal.`]: `一场在真人牌桌上录制的真实对局。从屏幕读取牌，并在下一局发牌前算好每一注。`,
+  [`Video coming soonRecorded at a real live table. Dropping very soon.`]: `<b>视频即将上线</b><span>在真实的真人牌桌上录制，很快发布。</span>`,
+  [`05 / 06 — Features`]: `05 / 06 — 功能`,
+  [`What $10 buys`]: `$10 能买到什么`,
+  [`Tracks the whole shoe`]: `追踪整个牌靴`,
+  [`All 416 cards of the 8-deck shoe, burn cards included, so you always know exactly what's left.`]: `8 副牌牌靴的全部 416 张牌，包括烧牌，让你始终确切知道还剩哪些牌。`,
+  [`Exact odds, every round`]: `每一轮的精确概率`,
+  [`The exact probability of Dragon, Tiger, Tie and Suited Tie for the next round, from the cards that remain.`]: `根据剩余的牌，计算下一轮龙、虎、和局及同花和的精确概率。`,
+  [`Prices every bet`]: `计算每一注`,
+  [`Expected value for Dragon/Tiger, Tie, Suited Tie, Big/Small and Odd/Even, with payouts you set to match your table. If one ever turns positive, it says so.`]: `计算龙/虎、和、同花和、大/小和单/双的期望值，赔率可按你的牌桌设置。哪一注一旦变成正期望，它会提醒你。`,
+  [`Its advice is almost always: don't bet. If you're betting anyway, it picks Dragon or Tiger from the last cards dealt, the winners and streaks on the chart, and the Hi-Lo count.`]: `它的建议几乎总是：别下注。如果你仍要下注，它会根据最近发出的牌、走势图上的赢家和连胜，以及 Hi-Lo 计数，在龙和虎之间帮你选一边。`,
+  [`Reads the screen`]: `读取屏幕`,
+  [`Draw a box over the two cards and it reads them on its own, with the same self-learning recognition as the blackjack counter. Joining mid-shoe? It reads the roadmap too.`]: `在两张牌上框选一个区域，它就会自动读牌，使用与 21 点算牌器相同的自学习识别。中途加入牌靴？它也能读取路单。`,
+  [`Keeps the score`]: `记录战绩`,
+  [`Running and true count, the results chart and streaks, your bets, your balance round by round, and separate profiles.`]: `流水计数和真实计数、结果走势图和连胜、你的下注、每一轮的余额，以及独立的档案。`,
+  [`06 / 06 — The honest part`]: `06 / 06 — 说实话`,
+  [`Dragon and Tiger each get one card from the same shoe, so they always have exactly the same chance. Anyone selling you a Dragon-vs-Tiger “predictor” is selling you a coin flip with a tie-shaped tax.`]: `龙和虎各从同一个牌靴中拿一张牌，所以胜率永远完全相同。任何向你兜售“龙虎预测器”的人，卖给你的不过是一次抛硬币，外加一笔和局形状的税。`,
+  [`P(Dragon) = P(Tiger)`]: `P(龙) = P(虎)`,
+  [`always equal`]: `永远相等`,
+  [`EV(Dragon or Tiger)`]: `EV(龙或虎)`,
+  [`−P(tie) ÷ 2 · never positive`]: `−P(和) ÷ 2 · 永远不为正`,
+  [`Tie, fresh shoe (11:1)`]: `和局，新牌靴（11:1）`,
+  [`7.47% · EV −10.4%`]: `7.47% · EV −10.4%`,
+  [`Its default advice`]: `它的默认建议`,
+  [`Suited tie, fresh shoe (50:1)`]: `同花和，新牌靴（50:1）`,
+  [`1.69% · EV −14.0%`]: `1.69% · EV −14.0%`,
+  [`don't bet`]: `别下注`,
+  [`Dragon or Tiger: last cards, streaks, Hi-Lo`]: `龙或虎：最近的牌、连胜、Hi-Lo`,
+  [`MATH ·NOT AREFUND`]: `数学 ·<br>不是<br>退款`,
+  [`The $10 rule`]: `$10 规则`,
+  [`Bet $10. Win. The software was free.`]: `下注 $10。赢了。软件就等于免费。`,
+  [`one winning $10 bet`]: `赢一注 $10`,
+  [`Lose, and that's the $10 you were going to give the casino anyway. At least this time you got software. This is arithmetic, not a refund policy.`]: `输了，也只是那 $10——反正你本来也要交给赌场。至少这次你得到了一款软件。这是算术，不是退款政策。`,
+  [`Cheaper than one bad Tie bet.`]: `比押错一次和局还便宜。`,
+  [`No subscription, no “pro plan”, no upsell. Ten dollars, once, and it's yours.`]: `无订阅，无“专业版”，无追加销售。$10，一次付款，永久归你。`,
+  [`Returns: unvaluable.*`]: `回报：无价。*`,
+  [`Full 8-deck shoe tracking, burn cards included`]: `完整追踪 8 副牌牌靴，包括烧牌`,
+  [`Exact probability & EV for every bet`]: `每一注的精确概率和期望值`,
+  [`Dragon-or-Tiger pick from last cards, streaks & count`]: `根据最近的牌、连胜和计数选择龙或虎`,
+  [`Screen card reading + roadmap reader`]: `屏幕读牌 + 路单读取`,
+  [`Session tracker & profiles`]: `对局记录和档案`,
+  [`Windows 10/11 · instant download after payment · app in English, Spanish & Chinese · *Still not a word.`]: `Windows 10/11 · 付款后立即下载 · 应用支持英文、西班牙文和中文 · *依然不是承诺。`,
+  [`No fluff.`]: `不说废话。`,
+  [`Can it predict whether Dragon or Tiger wins?+`]: `它能预测龙赢还是虎赢吗？<span class="pl">+</span>`,
+  [`No, and nothing can: Dragon and Tiger always have exactly the same chance. Its advice is almost always “don't bet”. If you're betting anyway, it tells you which side to take, Dragon or Tiger, from the last cards dealt, the streaks on the chart and the Hi-Lo count. That's a tiebreaker, not a guarantee.`]: `不能，任何东西都不能：龙和虎的胜率永远完全相同。它的建议几乎总是“别下注”。如果你仍要下注，它会根据最近发出的牌、走势图上的连胜和 Hi-Lo 计数，告诉你该选龙还是虎。这只是二选一时的参考，不是保证。`,
+  [`Why buy a bot that tells me not to bet?+`]: `为什么要买一个劝我别下注的机器人？<span class="pl">+</span>`,
+  [`Because it costs less than all the bets you were about to lose. And when you do bet, you'll know which side the cards lean to.`]: `因为它比你本来要输掉的那些注便宜得多。而当你真的下注时，你会知道牌偏向哪一边。`,
+  [`Will I make money?+`]: `我能赚钱吗？<span class="pl">+</span>`,
+  [`Maybe, maybe not. Dragon and Tiger are a coin flip that costs you a little every round, and the Tie is almost never worth it. Short-term results swing a lot. “Unvaluable returns” is a joke, not a forecast.`]: `也许能，也许不能。龙和虎就像抛硬币，每一轮都会让你付出一点代价，而和局几乎从不值得押。短期结果波动很大。“无价回报”是个玩笑，不是预测。`,
+  [`Which tables does it work with?+`]: `适用于哪些牌桌？<span class="pl">+</span>`,
+  [`It was tuned with online virtual casinos (8-deck Dragon Tiger), but it reads cards visually, so it works with any Dragon Tiger table you can see on screen. You can also enter cards with the buttons.`]: `它基于线上虚拟赌场（8 副牌龙虎）调校，但它通过视觉读牌，所以适用于你在屏幕上能看到的任何龙虎牌桌。你也可以用按钮手动输入牌。`,
+  [`Tracking cards isn't illegal, but many online casinos ban assistance software in their terms and can limit or close accounts. Check your casino's rules. Using it is your responsibility.`]: `记牌并不违法，但许多线上赌场在条款中禁止使用辅助软件，并可能限制或关闭账户。请查看你所在赌场的规则。使用责任由你自行承担。`,
+  [`No. It's arithmetic. Win one $10 bet and you've made back what you paid. Lose and, well, it's a casino.`]: `不是。这是算术。赢一注 $10，你就赚回了买软件的钱。输了嘛……这里毕竟是赌场。`,
+  [`Final offer`]: `最后的报价`,
+  [`Ten dollars.Returns: unvaluable.`]: `<span>十美元。</span><span>回报：无价。</span>`,
+  [`Our lawyers made us say it isn't a word. Our marketing team made us say it anyway.`]: `我们的律师要求我们声明“无价”不是承诺。我们的市场团队要求我们照说不误。`,
+  [`Blackjack player too?`]: `也玩 21 点？`,
+  [`Blackjack Live Card Counter reads live tables and counts for you. Also $10.`]: `Blackjack Live Card Counter 读取真人牌桌并替你计数。同样 $10。`,
+  [`Dragon Tiger Live Card Counter is a probability and statistics tool. It does not predict outcomes, does not guarantee winnings, and nothing on this site is financial advice. Gambling involves risk of loss: only play with money you can afford to lose. 18+ only, where online gambling is legal.`]: `Dragon Tiger Live Card Counter 是一款概率与统计工具。它不预测结果，不保证盈利，本网站的任何内容都不构成财务建议。赌博存在亏损风险：只用你输得起的钱去玩。仅限 18 岁以上，且仅限线上博彩合法的地区。`,
+  [`Dragon`]: `龙`,
+  [`Tiger`]: `虎`,
+  [`Tie`]: `和`,
+  // Dragon Tiger messages built in code
+  [`Scroll to deal`]: `向下滚动发牌`,
+  [`VERDICT: DON'T BET`]: `结论：别下注`,
+  [`Dragon wins`]: `龙赢`,
+  [`Tiger wins`]: `虎赢`,
+  [`Deal Dragon`]: `给龙发牌`,
+  [`Deal Tiger`]: `给虎发牌`,
+  [`Next round`]: `下一轮`
+};
+const LANGS = ['en', 'es', 'zh'], LANG_LABEL = { en: 'EN', es: 'ES', zh: '中文' };
+const I18N = { es: I18N_ES, zh: I18N_ZH };
 let LANG = (() => {
-  const q = new URLSearchParams(location.search).get('lang'); if (q === 'es' || q === 'en') return q;
-  try { const s = localStorage.getItem('lang'); if (s === 'es' || s === 'en') return s; } catch (e) {}
-  return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+  const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q;
+  try { const s = localStorage.getItem('lang'); if (LANGS.includes(s)) return s; } catch (e) {}
+  const n = (navigator.language || '').toLowerCase(); return n.startsWith('es') ? 'es' : n.startsWith('zh') ? 'zh' : 'en';
 })();
-const tr = (en, es) => LANG === 'es' ? es : en;
+const tr = (en, es, zh) => LANG === 'es' ? es : LANG === 'zh' ? (zh ?? I18N_ZH[en] ?? en) : en;
 function applyLang(l){
   LANG = l;
   const norm = s => s.replace(/[‐-–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-  if (!applyLang.map){ applyLang.map = {}; for (const k in I18N_ES) applyLang.map[norm(k)] = I18N_ES[k]; applyLang.saved = new Map(); }
-  const map = applyLang.map, saved = applyLang.saved;
+  if (!applyLang.maps){ applyLang.maps = {}; for (const lg in I18N){ const m = applyLang.maps[lg] = {}; for (const k in I18N[lg]) m[norm(k)] = I18N[lg][k]; } applyLang.saved = new Map(); }
+  const map = applyLang.maps[l], saved = applyLang.saved;
   saved.forEach((h, el) => el.innerHTML = h); saved.clear();
-  if (l === 'es'){
+  if (map){
     const walk = el => { for (const c of el.children){
       const t = c.tagName.toLowerCase();
       if (t === 'script' || t === 'style' || t === 'svg' || c.hasAttribute('data-dyn') || c.hasAttribute('aria-hidden') && c.classList.contains('stage')) continue;
@@ -708,7 +924,7 @@ function applyLang(l){
   document.documentElement.lang = l;
   document.title = PAGE_META[l][0];
   const md = document.querySelector('meta[name=description]'); if (md) md.content = PAGE_META[l][1];
-  document.querySelectorAll('.lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
+  const lbl = document.getElementById('langLbl'); if (lbl) lbl.textContent = LANG_LABEL[l];
   document.querySelectorAll('a[data-xlink]').forEach(a => a.href = a.dataset.xlink + '?lang=' + l);
   try { localStorage.setItem('lang', l); } catch (e) {}
   document.dispatchEvent(new Event('langchange'));
@@ -876,13 +1092,13 @@ function applyLang(l){
     }).join('');
     hbTotal.className = 'hb-total' + (w ? ' ' + w : '');
     hbTotal.textContent = !hb.length ? tr('Try your luck', 'Prueba tu suerte')
-      : hb.length === 1 ? tr(`Dragon shows ${hb[0].r}`, `Dragón muestra ${hb[0].r}`)
+      : hb.length === 1 ? tr(`Dragon shows ${hb[0].r}`, `Dragón muestra ${hb[0].r}`, `龙亮出 ${hb[0].r}`)
       : w === 'd' ? tr('Dragon wins', 'Gana Dragón') : w === 't' ? tr('Tiger wins', 'Gana Tigre') : tr('Tie', 'Empate');
     hbBtn.textContent = !hb.length ? tr('Deal Dragon', 'Dar a Dragón') : hb.length === 1 ? tr('Deal Tiger', 'Dar a Tigre') : tr('Next round', 'Próxima ronda');
     const shown = road.slice(Math.max(0, Math.ceil((road.length - ROWS * COLS + 1) / ROWS) * ROWS));
     hbRoad.innerHTML = Array.from({length: ROWS * COLS}, (_, i) => `<i class="${shown[i] || ''}"></i>`).join('');
     const counts = { d: 0, t: 0, e: 0 }; road.forEach(r => counts[r]++);
-    hbRoad.setAttribute('aria-label', tr(`Results chart: Dragon ${counts.d}, Tiger ${counts.t}, Tie ${counts.e}`, `Gráfico de resultados: Dragón ${counts.d}, Tigre ${counts.t}, Empate ${counts.e}`));
+    hbRoad.setAttribute('aria-label', tr(`Results chart: Dragon ${counts.d}, Tiger ${counts.t}, Tie ${counts.e}`, `Gráfico de resultados: Dragón ${counts.d}, Tigre ${counts.t}, Empate ${counts.e}`, `结果走势图：龙 ${counts.d}，虎 ${counts.t}，和 ${counts.e}`));
   }
   hbBtn.addEventListener('click', () => {
     if (hb.length >= 2) hb = [];
@@ -897,7 +1113,7 @@ function applyLang(l){
 
   // language
   document.addEventListener('langchange', () => { ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR'); $('mclose').textContent = tr('Close ✕', 'Cerrar ✕'); });
-  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.l)));
+  document.getElementById('langBtn').addEventListener('click', () => applyLang(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]));
   applyLang(LANG);
 })();
 </script>

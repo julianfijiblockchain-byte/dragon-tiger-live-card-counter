@@ -42,13 +42,14 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
 (() => {
   const API = "https://card-counter-download.card-counter-download.workers.dev", PRODUCT = "dt";
   const q = new URLSearchParams(location.search);
+  const LANGS = ['en', 'es', 'zh'];
   let lang = q.get('lang');
-  if (lang !== 'es' && lang !== 'en') { try { lang = localStorage.getItem('lang'); } catch (e) {} }
-  if (lang !== 'es' && lang !== 'en') lang = (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
-  const es = lang === 'es';
+  if (!LANGS.includes(lang)) { try { lang = localStorage.getItem('lang'); } catch (e) {} }
+  if (!LANGS.includes(lang)) { const n = (navigator.language || '').toLowerCase(); lang = n.startsWith('es') ? 'es' : n.startsWith('zh') ? 'zh' : 'en'; }
+  const t = (en, es, zh) => lang === 'es' ? es : lang === 'zh' ? zh : en;
   const $ = id => document.getElementById(id);
   document.documentElement.lang = lang;
-  if (es) {
+  if (lang === 'es') {
     $('dltxt').textContent = 'Descargar el software';
     $('sh').textContent = 'Cómo instalar';
     $('sl').innerHTML = '<li>Haz clic derecho en el zip descargado y elige <b>Extraer todo</b>.</li>'
@@ -56,6 +57,14 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
       + '<li>La primera vez instala lo necesario: un par de minutos, con internet. Después abre al instante.</li>'
       + '<li>Si Windows muestra “Windows protegió su PC”, haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.</li>';
     $('foot').innerHTML = 'Tu compra queda vinculada a este navegador: guarda esta página en favoritos para volver a descargar aquí (hasta 5 veces). Windows 10/11. <a href="../">Volver al sitio</a>';
+  } else if (lang === 'zh') {
+    $('dltxt').textContent = '下载软件';
+    $('sh').textContent = '安装方法';
+    $('sl').innerHTML = '<li>右键点击下载的 zip，选择<b>全部解压缩</b>。</li>'
+      + '<li>打开文件夹，双击 <code>Launch Dragon Tiger Card Counter.bat</code>。</li>'
+      + '<li>首次运行会安装所需组件：需要几分钟并联网。之后即可直接打开。</li>'
+      + '<li>如果 Windows 显示“Windows 已保护你的电脑”，请点击<b>更多信息</b>，然后点击<b>仍要运行</b>。</li>';
+    $('foot').innerHTML = '你的购买已绑定到此浏览器：将本页加入书签，即可在这里再次下载（最多 5 次）。Windows 10/11。<a href="../">返回网站</a>';
   }
   // Whop adds ?payment_id=pay_...&status=success; remember it so this page works again later
   const key = 'pay_' + PRODUCT;
@@ -63,10 +72,10 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
   try { if (/^pay_/.test(pay)) localStorage.setItem(key, pay); else pay = localStorage.getItem(key) || ''; } catch (e) {}
   const failed = q.get('status') && q.get('status') !== 'success';
   if (failed || !/^pay_[A-Za-z0-9]+$/.test(pay)) {
-    $('title').textContent = es ? 'No encontramos tu pago.' : "We couldn't find your payment.";
+    $('title').textContent = t("We couldn't find your payment.", 'No encontramos tu pago.', '找不到你的付款。');
     $('lead').innerHTML = failed
-      ? (es ? 'El pago no se completó. Puedes <a href="../#pricing" style="color:inherit">intentarlo de nuevo</a>.' : 'The payment didn\'t go through. You can <a href="../#pricing" style="color:inherit">try again</a>.')
-      : (es ? 'Abre esta página desde el enlace al que te llevó el pago, o escríbenos con tu recibo de Whop.' : 'Open this page from the link the payment took you to, or contact us with your Whop receipt.');
+      ? t('The payment didn\'t go through. You can <a href="../#pricing" style="color:inherit">try again</a>.', 'El pago no se completó. Puedes <a href="../#pricing" style="color:inherit">intentarlo de nuevo</a>.', '付款未完成。你可以<a href="../#pricing" style="color:inherit">重试</a>。')
+      : t('Open this page from the link the payment took you to, or contact us with your Whop receipt.', 'Abre esta página desde el enlace al que te llevó el pago, o escríbenos con tu recibo de Whop.', '请从付款后跳转的链接打开本页，或带上你的 Whop 收据联系我们。');
     return;
   }
   // a private random id for this browser: the first download locks the purchase to it,
@@ -76,9 +85,11 @@ code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,
   try { dev = localStorage.getItem('dl_device') || ''; if (!/^[a-f0-9]{32}$/.test(dev)) { dev = newId(); localStorage.setItem('dl_device', dev); } } catch (e) { dev = newId(); }
   const url = API + '/download?product=' + PRODUCT + '&payment_id=' + encodeURIComponent(pay) + '&device=' + dev;
   const btn = $('dl'); btn.href = url; btn.removeAttribute('aria-disabled');
-  if (es) { $('title').textContent = '¡Gracias! Tu descarga está empezando.'; $('lead').textContent = 'Si no empieza en unos segundos, toca el botón.'; }
-  if (q.get('payment_id')) setTimeout(() => { location.href = url; }, 700);
-  else { $('title').textContent = es ? 'Tu descarga' : 'Your download'; $('lead').textContent = es ? 'Toca el botón para descargar de nuevo.' : 'Press the button to download again.'; }
+  $('title').textContent = t('Thanks! Your download is starting.', '¡Gracias! Tu descarga está empezando.', '谢谢！下载即将开始。');
+  $('lead').textContent = t("If it doesn't start in a few seconds, press the button.", 'Si no empieza en unos segundos, toca el botón.', '如果几秒钟后还没开始，请点击按钮。');
+  if (q.get('payment_id')) setTimeout(() => { location.href = url + '&lang=' + lang; }, 700);
+  else { $('title').textContent = t('Your download', 'Tu descarga', '你的下载'); $('lead').textContent = t('Press the button to download again.', 'Toca el botón para descargar de nuevo.', '点击按钮再次下载。'); }
+  btn.href = url + '&lang=' + lang;
 })();
 </script>
 </body>
