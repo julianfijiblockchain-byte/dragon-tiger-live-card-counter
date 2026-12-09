@@ -86,9 +86,6 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 /* ---------- hero ---------- */
 .hero{--top0:max(56px,calc(84 * var(--u)));--h:clamp(.4px,calc((100svh - var(--top0) - 300px) / 800),var(--u));position:relative;height:100svh;min-height:600px;overflow:hidden;color:var(--cream);background:var(--red)}
 .hero-pin{position:relative}
-.cue{position:absolute;z-index:6;right:calc(var(--side) + 28px);top:calc(var(--top0) + 24px);display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:110%;font-size:12px;letter-spacing:.16em;line-height:1.55;text-transform:uppercase;max-width:250px;pointer-events:none}   /* two short lines, clear of the 龍虎 */
-.cue::before{content:"";width:2px;height:34px;background:linear-gradient(var(--cream),transparent);transform-origin:top;animation:cue 1.6s ease-in-out infinite}
-@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 .hero .side span:nth-child(1){top:calc(225 * var(--u))}.hero .side span:nth-child(2){top:calc(560 * var(--u))}.hero .side span:nth-child(3){top:calc(1010 * var(--u))}.hero .side span:nth-child(4){top:calc(1330 * var(--u))}
 .hero.framed::before,.hero.framed::after{top:var(--top0)}
 .kanji{position:absolute;left:0;right:0;top:calc(var(--top0) + 40 * var(--h));text-align:center;font-family:var(--kanji);font-size:calc(64 * var(--h));line-height:1;letter-spacing:.1em}
@@ -338,7 +335,6 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
   :root{--u:calc(100vw / 1300);--side:22px}
   .side{display:none}
   .hero-pin{height:auto}
-  .cue{display:none}
   .hero{--h:var(--u);position:relative;height:auto;min-height:100svh;padding-bottom:30px;display:flex;flex-direction:column}
   .kanji{top:76px;font-size:34px}
   .ttl{width:calc(100vw - 2 * var(--side) - 24px)}
@@ -357,7 +353,7 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .ttl .in{transform:none}
-  .hero-pin{height:auto}.hero{position:relative}.cue{display:none}
+  .hero-pin{height:auto}.hero{position:relative}
   .rv{opacity:1;transform:none}
 }
 
@@ -391,7 +387,6 @@ html[lang=es] .langnote .es,html[lang=zh] .langnote .zh{display:inline}
 <!-- HERO -->
 <div class="hero-pin" id="heroPin">
 <section class="hero framed" id="hero">
-  <div class="cue" id="cue" aria-hidden="true" data-dyn>Move your cursor down or scroll to deal</div>
   <div class="kanji" aria-hidden="true">龍虎</div>
   <div class="ttl t1" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">DRAGON</text></svg></div></div>
   <div class="ttl t2" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">TIGER</text></svg></div></div>
@@ -903,7 +898,6 @@ const I18N_ZH = {
   [`Tiger`]: `虎`,
   [`Tie`]: `和`,
   // Dragon Tiger messages built in code
-  [`Move your cursor down or scroll to deal`]: `向下移动鼠标或滚动来发牌`,
   [`VERDICT: DON'T BET`]: `结论：别下注`,
   [`Dragon wins`]: `龙赢`,
   [`Tiger wins`]: `虎赢`,
@@ -1019,7 +1013,7 @@ function applyLang(l){
   const cam = $('cam'), cD = $('cardD'), cT = $('cardT'), vs = $('vs'), ver = $('verdict');
   let p = reduce ? 1 : 0, mx = 0, my = 0, tmx = 0, tmy = 0;
   const stage = document.querySelector('.stage'), foot = document.querySelector('.hero-foot');
-  const cue = $('cue'), ttls = [...document.querySelectorAll('.ttl')];
+  const ttls = [...document.querySelectorAll('.ttl')];
   const small = matchMedia('(max-width:767px)');
   const autoStart = performance.now() + 650;
   function paint(now){
@@ -1032,7 +1026,6 @@ function applyLang(l){
     const v = win(p, .5, .72); vs.style.transform = `translate(${mx * 22}px, ${my * 14}px) scale(${v ? back(v) : 0})`;
     const s = win(p, .72, .92); ver.style.transform = `translate(calc(-50% + ${mx * 30}px), ${my * 18}px) rotate(${-6 + mx * 2}deg) scale(${s ? back(s, 1.8) : 0})`;
     ttls.forEach((t, i) => t.style.translate = `${-mx * (10 + i * 6)}px ${-my * 6}px`);
-    cue.style.opacity = Math.max(0, 1 - p * 6).toFixed(3);
   }
   // desktop: progress follows the scroll while the hero is pinned (≈1 screen of scrolling);
   // phones: plays on its own shortly after load
@@ -1049,20 +1042,20 @@ function applyLang(l){
   function goal(now){
     if (reduce) return 1;
     if (small.matches) return clamp((now - autoStart) / 2600);
-    return Math.max(clamp(scrollY / (innerHeight * .32)), target);
+    return Math.max(clamp(scrollY / (innerHeight * .55)), target);
   }
-  // cursor: moving down over the hero deals, moving up takes the cards back
+  // cursor: nothing happens above the middle of the cards; moving further down deals,
+  // moving back up takes the cards back
   let target = 0, lastY = null;
   function scrub(){
     if (lastY === null) { target = 0; return; }
-    const sr = stage.getBoundingClientRect();
-    const start = sr.top + sr.height * .12;                 // top of the cards
-    const end = foot.getBoundingClientRect().top;           // the "Ten bucks in" block
-    target = clamp((lastY - start) / Math.max(1, (end - start) * .92));
+    const start = stage.getBoundingClientRect().top + cam.offsetTop + cD.offsetTop + cD.offsetHeight / 2;   // middle of the cards
+    const end = $('hero').getBoundingClientRect().bottom - 30;                                               // near the bottom of the hero
+    target = clamp((lastY - start) / Math.max(1, end - start));
   }
   function loop(now){
     const g = goal(now);
-    p += (g - p) * .16; if (Math.abs(g - p) < .0005) p = g;
+    p += (g - p) * .055; if (Math.abs(g - p) < .0005) p = g;   // calm follow
     mx += (tmx - mx) * .07; my += (tmy - my) * .07;
     const td = Math.min(maxDrop, Math.max(0, scrollY) * .85);
     drop += (td - drop) * .14; if (Math.abs(td - drop) < .3) drop = td;
@@ -1079,8 +1072,6 @@ function applyLang(l){
   }
   paint(performance.now());
   requestAnimationFrame(loop);
-  const cueText = () => { cue.textContent = tr('Move your cursor down or scroll to deal', 'Baja el cursor o desliza para repartir'); };
-  cueText(); document.addEventListener('langchange', cueText);
   ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR');
 
   // falling suits
