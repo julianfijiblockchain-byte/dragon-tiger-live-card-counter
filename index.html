@@ -86,7 +86,7 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 /* ---------- hero ---------- */
 .hero{--top0:max(56px,calc(84 * var(--u)));--h:clamp(.4px,calc((100svh - var(--top0) - 300px) / 800),var(--u));position:relative;height:100svh;min-height:600px;overflow:hidden;color:var(--cream);background:var(--red)}
 .hero-pin{position:relative}
-.cue{position:absolute;z-index:6;right:calc(var(--side) + 28px);top:calc(var(--top0) + 24px);display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:110%;font-size:12px;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+.cue{position:absolute;z-index:6;right:calc(var(--side) + 28px);top:calc(var(--top0) + 24px);display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:110%;font-size:12px;letter-spacing:.16em;line-height:1.55;text-transform:uppercase;max-width:250px;pointer-events:none}   /* two short lines, clear of the 龍虎 */
 .cue::before{content:"";width:2px;height:34px;background:linear-gradient(var(--cream),transparent);transform-origin:top;animation:cue 1.6s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 .hero .side span:nth-child(1){top:calc(225 * var(--u))}.hero .side span:nth-child(2){top:calc(560 * var(--u))}.hero .side span:nth-child(3){top:calc(1010 * var(--u))}.hero .side span:nth-child(4){top:calc(1330 * var(--u))}
@@ -391,7 +391,7 @@ html[lang=es] .langnote .es,html[lang=zh] .langnote .zh{display:inline}
 <!-- HERO -->
 <div class="hero-pin" id="heroPin">
 <section class="hero framed" id="hero">
-  <div class="cue" id="cue" aria-hidden="true" data-dyn>Scroll to deal</div>
+  <div class="cue" id="cue" aria-hidden="true" data-dyn>Move your cursor down or scroll to deal</div>
   <div class="kanji" aria-hidden="true">龍虎</div>
   <div class="ttl t1" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">DRAGON</text></svg></div></div>
   <div class="ttl t2" aria-hidden="true"><div class="in"><svg viewBox="0 0 1120 258" preserveAspectRatio="none"><text x="0" y="258" textLength="1120" lengthAdjust="spacingAndGlyphs" font-size="300">TIGER</text></svg></div></div>
@@ -903,7 +903,7 @@ const I18N_ZH = {
   [`Tiger`]: `虎`,
   [`Tie`]: `和`,
   // Dragon Tiger messages built in code
-  [`Scroll to deal`]: `向下滚动发牌`,
+  [`Move your cursor down or scroll to deal`]: `向下移动鼠标或滚动来发牌`,
   [`VERDICT: DON'T BET`]: `结论：别下注`,
   [`Dragon wins`]: `龙赢`,
   [`Tiger wins`]: `虎赢`,
@@ -1049,7 +1049,16 @@ function applyLang(l){
   function goal(now){
     if (reduce) return 1;
     if (small.matches) return clamp((now - autoStart) / 2600);
-    return clamp(scrollY / (innerHeight * .32));
+    return Math.max(clamp(scrollY / (innerHeight * .32)), target);
+  }
+  // cursor: moving down over the hero deals, moving up takes the cards back
+  let target = 0, lastY = null;
+  function scrub(){
+    if (lastY === null) { target = 0; return; }
+    const sr = stage.getBoundingClientRect();
+    const start = sr.top + sr.height * .12;                 // top of the cards
+    const end = foot.getBoundingClientRect().top;           // the "Ten bucks in" block
+    target = clamp((lastY - start) / Math.max(1, (end - start) * .92));
   }
   function loop(now){
     const g = goal(now);
@@ -1064,12 +1073,13 @@ function applyLang(l){
   addEventListener('scroll', navState, {passive:true}); addEventListener('resize', navState); navState();
   if (matchMedia('(pointer:fine)').matches && !reduce){
     const heroEl = $('hero');
-    heroEl.addEventListener('pointermove', e => { const r = heroEl.getBoundingClientRect(); tmx = ((e.clientX - r.left) / r.width) * 2 - 1; tmy = ((e.clientY - r.top) / r.height) * 2 - 1; });
-    heroEl.addEventListener('pointerleave', () => { tmx = 0; tmy = 0; });
+    heroEl.addEventListener('pointermove', e => { const r = heroEl.getBoundingClientRect(); tmx = ((e.clientX - r.left) / r.width) * 2 - 1; tmy = ((e.clientY - r.top) / r.height) * 2 - 1; lastY = e.clientY; scrub(); });
+    heroEl.addEventListener('pointerleave', () => { tmx = 0; tmy = 0; lastY = null; scrub(); });
+    addEventListener('scroll', scrub, {passive:true});
   }
   paint(performance.now());
   requestAnimationFrame(loop);
-  const cueText = () => { cue.textContent = tr('Scroll to deal', 'Desliza para repartir'); };
+  const cueText = () => { cue.textContent = tr('Move your cursor down or scroll to deal', 'Baja el cursor o desliza para repartir'); };
   cueText(); document.addEventListener('langchange', cueText);
   ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR');
 
