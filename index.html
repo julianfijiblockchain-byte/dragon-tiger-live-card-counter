@@ -340,6 +340,15 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
   .hero-pin{height:auto}.hero{position:relative}.cue{display:none}
   .rv{opacity:1;transform:none}
 }
+
+/* note shown only in Spanish / Chinese: the video is in English */
+.langnote{display:none;align-items:center;gap:9px;width:fit-content;max-width:100%;margin-top:16px;padding:8px 16px 8px 12px;border-radius:16px;background:rgba(250,246,238,.13);border:1px solid rgba(250,246,238,.38);font-size:14px;font-weight:700;line-height:1.35}
+.langnote svg{flex:none}
+.langnote span{display:none}
+html[lang=es] .langnote,html[lang=zh] .langnote{display:flex;animation:langnoteIn .45s cubic-bezier(.2,.7,.2,1)}
+html[lang=es] .langnote .es,html[lang=zh] .langnote .zh{display:inline}
+@keyframes langnoteIn{from{opacity:0;transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){html[lang=es] .langnote,html[lang=zh] .langnote{animation:none}}
 </style>
 </head>
 <body>
@@ -427,6 +436,7 @@ footer a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
   <div class="inner">
     <h2 class="sec-title rv d1">See it work</h2>
     <p class="sec-lead rv d2">A real session, recorded at a live table. Cards read off the screen, every bet priced before the next deal.</p>
+    <p class="langnote" data-dyn><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.9 5.6 3.9 9.2s-1.3 6.6-3.9 9.2c-2.6-2.6-3.9-5.6-3.9-9.2s1.3-6.6 3.9-9.2z"/></svg><span class="es">El video está en inglés, pero el software también está disponible en español.</span><span class="zh">视频为英文，但软件也提供中文版。</span></p>
     <div class="vframe rv">
       <div class="ph" id="vph"><b>Video coming soon</b><span>Recorded at a real live table. Dropping very soon.</span></div>
       <span class="sr">(video)</span>
