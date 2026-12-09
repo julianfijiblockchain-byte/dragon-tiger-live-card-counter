@@ -1124,7 +1124,7 @@ function applyLang(l){
 
   // language
   document.addEventListener('langchange', () => { ver.textContent = tr("VERDICT: DON'T BET", 'VEREDICTO: NO APOSTAR'); $('mclose').textContent = tr('Close ✕', 'Cerrar ✕'); });
-  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.l)));
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.l === LANG ? LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length] : b.dataset.l)));
   // the top menu is centred on the symbols under it; only the menu moves
   const menu = document.querySelector('.links'), sym = document.querySelector('.kicker, .kanji');
   function alignMenu(){
