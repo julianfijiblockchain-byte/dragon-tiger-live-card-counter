@@ -5,8 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E40038">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<title>Dragon Tiger Live Card Counter · $10</title>
+<title>Dragon Tiger Live Card Counter · Card Counting Software · $10</title>
 <meta name="description" content="Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe, tells you when not to bet and which side to take if you do, live. Tuned with online virtual casinos. $10.">
+<link rel="canonical" href="https://dragontigercounter.live/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dragon Tiger Live Card Counter">
+<meta property="og:url" content="https://dragontigercounter.live/">
+<meta property="og:title" content="Dragon Tiger Live Card Counter · Card Counting Software · $10">
+<meta property="og:description" content="Windows software that tracks every card in the 8-deck shoe and tells you when not to bet, and which side to take if you do. Live. English, Español, 中文. $10.">
+<meta property="og:image" content="https://dragontigercounter.live/assets/preview.jpg">
+<meta property="og:image:secure_url" content="https://dragontigercounter.live/assets/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dragon Tiger Live Card Counter: card counting software for Windows, $10">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dragon Tiger Live Card Counter · Card Counting Software · $10">
+<meta name="twitter:description" content="Windows software that tracks every card in the 8-deck shoe and tells you when not to bet, and which side to take if you do. Live. English, Español, 中文. $10.">
+<meta name="twitter:image" content="https://dragontigercounter.live/assets/preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
@@ -46,7 +65,7 @@ code{font-family:ui-monospace,monospace;font-size:.88em;background:rgba(32,20,8,
 .nav{position:fixed;top:0;left:0;right:0;z-index:60;height:max(56px,calc(84 * var(--u)));display:flex;align-items:center;justify-content:center;color:var(--cream);border-bottom:1px solid rgba(250,243,233,.5);transition:background .35s,color .35s,border-color .35s;box-sizing:content-box;padding-top:env(safe-area-inset-top,0px)}
 .nav.solid{background:rgba(228,0,56,.92);backdrop-filter:blur(8px)}
 .nav.on-cream{background:rgba(250,243,233,.92);color:var(--ink);border-color:rgba(32,20,8,.25)}
-.nav .links{display:flex;gap:clamp(22px,calc(56 * var(--u)),64px)}
+.nav .links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;justify-items:center;gap:clamp(14px,calc(34 * var(--u)),40px)}   /* equal columns: the middle item sits right under the 龍虎 */
 .nav .links a{font-size:clamp(15px,calc(30 * var(--u)),30px);font-weight:900;font-stretch:84%;text-transform:uppercase;letter-spacing:-.01em;position:relative}
 .nav .links a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
 .nav .links a:hover::after{transform:scaleX(1)}
@@ -568,9 +587,9 @@ const VIDEO_POSTER = "";
 
 /* ==================== Language (EN / ES / 中文) ==================== */
 const PAGE_META = {
-  en: ["Dragon Tiger Live Card Counter · $10", "Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe, tells you when not to bet and which side to take if you do, live. Tuned with online virtual casinos. $10."],
-  es: ["Dragon Tiger Live Card Counter · Contador de cartas en vivo · $10", "Dragon Tiger Live Card Counter sigue cada carta del zapato de 8 mazos, te dice cuándo no apostar y qué lado elegir si apuestas igual, en vivo. Afinado con casinos virtuales online. $10."],
-  zh: ["Dragon Tiger Live Card Counter · 龙虎实时算牌器 · $10", "Dragon Tiger Live Card Counter 追踪 8 副牌牌靴中的每一张牌，实时告诉你何时不该下注，以及如果下注该选哪一边。基于线上虚拟赌场调校。$10。"]
+  en: ["Dragon Tiger Live Card Counter · Card Counting Software · $10", "Dragon Tiger Live Card Counter tracks every card in the 8-deck shoe, tells you when not to bet and which side to take if you do, live. Tuned with online virtual casinos. $10."],
+  es: ["Dragon Tiger Live Card Counter · Software para contar cartas · $10", "Dragon Tiger Live Card Counter sigue cada carta del zapato de 8 mazos, te dice cuándo no apostar y qué lado elegir si apuestas igual, en vivo. Afinado con casinos virtuales online. $10."],
+  zh: ["Dragon Tiger Live Card Counter · 龙虎算牌软件 · $10", "Dragon Tiger Live Card Counter 追踪 8 副牌牌靴中的每一张牌，实时告诉你何时不该下注，以及如果下注该选哪一边。基于线上虚拟赌场调校。$10。"]
 };
 const ARROW = `<span class="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
 const I18N_ES = {
