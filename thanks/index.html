@@ -21,6 +21,26 @@ h1{font-weight:900;font-size:clamp(34px,6vw,58px);line-height:.98;letter-spacing
 code{font-family:Consolas,monospace;font-size:.92em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px}
 .small{margin-top:18px;font-size:14px;opacity:.75} .small a{color:inherit}
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2394517108026020');
+fbq('track', 'PageView');
+(function(){try{var q=new URLSearchParams(location.search),p=q.get('payment_id')||q.get('payment')||'';
+if(/^pay_[A-Za-z0-9]+$/.test(p)&&(!q.get('status')||q.get('status')==='success')){
+fbq('track','Purchase',{value:10,currency:'USD',content_name:'Dragon Tiger Live Card Counter'},{eventID:p});}}catch(e){}})();
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=2394517108026020&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 <main>
